@@ -649,7 +649,7 @@ body.locked main,body.locked nav.tabs{visibility:hidden}
 @keyframes tin{from{transform:translateY(-12px);opacity:0}}
 </style>
 <div class="auth" id="auth" hidden><div class="authc card"><div class="logo alogo"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M6 25V12.5C6 8 9.5 4.6 14 3c4.5 1.6 8 5 8 9.5V25" fill="none" stroke="#fff" stroke-width="1.8"/><path d="M10 25v-11c0-2.6 1.6-4.8 4-6 2.4 1.2 4 3.4 4 6v11" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="1.4"/><path d="M3.5 25h21" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg></div><h1>إدارة المخزون</h1><p class="mut" style="margin:0">سجاد وجلابيب وجلالات الصلاة</p><h2 id="atitle" style="font-size:18px;margin-top:8px">تسجيل الدخول</h2>
-<form id="af" style="display:grid;gap:12px;text-align:start"><label class="fld"><span>البريد الإلكتروني</span><input id="ae" type="email" required autocomplete="username" dir="ltr" inputmode="email"></label><label class="fld"><span>كلمة المرور</span><input id="ap" type="password" required minlength="6" autocomplete="current-password" dir="ltr"></label><button class="btn pri" id="ago" style="min-height:54px;font-size:17px">تسجيل الدخول</button></form>
+<form id="af" novalidate style="display:grid;gap:12px;text-align:start"><label class="fld"><span>البريد الإلكتروني</span><input id="ae" name="email" type="email" required autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" dir="ltr" inputmode="email"></label><label class="fld"><span>كلمة المرور</span><input id="ap" name="password" type="password" required minlength="6" autocomplete="current-password" dir="ltr"></label><button class="btn pri" id="ago" style="min-height:54px;font-size:17px">تسجيل الدخول</button></form>
 <div class="authl"><button type="button" class="lnk" id="aswitch">ليس لديك حساب؟ إنشاء حساب جديد</button><button type="button" class="lnk" id="areset">نسيت كلمة المرور؟</button></div><p class="amsg" id="amsg"></p></div></div>
 <dialog id="dlg"><div class="dlg" id="dlgBody"></div></dialog>
 <dialog id="cdlg"><div class="cf" id="cdlgBody"></div></dialog>
@@ -1551,7 +1551,7 @@ function route(){const h=location.hash.slice(1);view=['home','scan','stock','mov
 addEventListener('hashchange',route);refresh();initDetector();route();
 
 /* ===== app update notice ===== */
-const APP_V='2026.12.10-1';
+const APP_V='2026.12.10-2';
 let updTag=null,updNew='',updChecked=false;
 async function checkUpdate(){
  if(updNew||!/^https?:$/.test(location.protocol))return;
@@ -1622,19 +1622,24 @@ function sbRemove(path){if(path&&/^[\w-]+\.(jpg|png|webp)$/.test(path))sb.storag
 
 /* auth screen */
 let aMode='in';
+const INVIS=/[\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF\u00AD]/g;
+const cleanEmail=v=>String(v||'').replace(INVIS,'').replace(/[\s\u00A0]+/g,'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/＠/g,'@').toLowerCase();
 const amsg=(t,k='')=>{const e=$('#amsg');e.textContent=t;e.className='amsg '+k};
-function showAuth(){$('#auth').hidden=false;document.body.classList.add('locked');setAMode(aMode)}
+function showAuth(){$('#auth').hidden=false;document.body.classList.add('locked');setAMode(aMode);try{const le=localStorage.getItem('inv-last-email');if(le&&!$('#ae').value)$('#ae').value=le}catch{}}
 function setAMode(m){aMode=m;$('#ago').textContent=m==='in'?'تسجيل الدخول':'إنشاء الحساب';$('#aswitch').textContent=m==='in'?'ليس لديك حساب؟ إنشاء حساب جديد':'لديك حساب؟ تسجيل الدخول';$('#ap').autocomplete=m==='in'?'current-password':'new-password';$('#atitle').textContent=m==='in'?'تسجيل الدخول':'إنشاء حساب'}
 $('#aswitch').onclick=()=>{setAMode(aMode==='in'?'up':'in');amsg('')};
 $('#af').addEventListener('submit',async e=>{
- e.preventDefault();const email=$('#ae').value.trim(),password=$('#ap').value,bt=$('#ago');bt.disabled=true;amsg('');
+ e.preventDefault();const email=cleanEmail($('#ae').value),password=$('#ap').value,bt=$('#ago');
+ if(!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/.test(email)){sound('err');amsg('اكتب البريد الإلكتروني كاملاً، مثل name@gmail.com','err');$('#ae').focus();return}
+ if(password.length<6){sound('err');amsg('كلمة المرور 6 أحرف على الأقل','err');$('#ap').focus();return}
+ $('#ae').value=email;bt.disabled=true;amsg('');
  try{
-  if(aMode==='in'){const {error}=await sb.auth.signInWithPassword({email,password});if(error)throw error}
+  if(aMode==='in'){let {error}=await sb.auth.signInWithPassword({email,password});const pw2=password.replace(INVIS,'');if(error&&/Invalid login/i.test(error.message)&&pw2!==password)({error}=await sb.auth.signInWithPassword({email,password:pw2}));if(error)throw error;try{localStorage.setItem('inv-last-email',email)}catch{}}
   else{const {data,error}=await sb.auth.signUp({email,password,options:{emailRedirectTo:location.origin+location.pathname}});if(error)throw error;if(!data.session){amsg('تم إنشاء الحساب. افتح بريدك واضغط رابط التفعيل، ثم ارجع وسجّل الدخول.','ok');setAMode('in')}}
  }catch(err){sound('err');amsg(/Invalid login/i.test(err.message)?'البريد أو كلمة المرور غير صحيحة':/not confirmed/i.test(err.message)?'فعّل حسابك من رابط البريد أولاً':/already registered/i.test(err.message)?'هذا البريد مسجّل مسبقاً، سجّل الدخول':'تعذر: '+err.message,'err')}
  finally{bt.disabled=false}
 });
-$('#areset').onclick=async()=>{const email=$('#ae').value.trim();if(!email){amsg('اكتب بريدك أولاً','err');return}
+$('#areset').onclick=async()=>{const email=cleanEmail($('#ae').value);if(!email){amsg('اكتب بريدك أولاً','err');return}
  const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});amsg(error?'تعذر الإرسال: '+error.message:'أرسلنا رابط تعيين كلمة المرور إلى بريدك','ok'+(error?' err':''))};
 $('#outBtn').onclick=async()=>{if(await ask({title:'تسجيل الخروج',html:`<p>${esc(me)}</p>`,ok:'تسجيل الخروج'})){await sb.auth.signOut();location.reload()}};
 async function onSession(session){
