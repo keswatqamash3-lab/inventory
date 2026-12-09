@@ -5,8 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <title>إدارة المخزون</title>
-<link rel="icon" type="image/png" href="icon.png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="64x64" href="icon.png?v=2">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=2">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=2">
+<link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="إدارة المخزون"><meta name="theme-color" content="#f6f2eb">
 
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1593,7 +1595,7 @@ function route(){const h=location.hash.slice(1);view=['home','scan','stock','mov
 addEventListener('hashchange',route);refresh();initDetector();route();
 
 /* ===== app update notice ===== */
-const APP_V='2026.12.10-3';
+const APP_V='2026.12.10-4';
 let updTag=null,updNew='',updChecked=false;
 async function checkUpdate(){
  if(updNew||!/^https?:$/.test(location.protocol))return;
