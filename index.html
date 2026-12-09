@@ -180,6 +180,7 @@ main section{display:none;padding-block:22px}main section.on{display:block;anima
 .scanner{padding:16px;display:grid;gap:14px}
 .lens{cursor:pointer;position:relative;aspect-ratio:4/3;border-radius:22px;background:radial-gradient(120% 90% at 50% 40%,#fffcf7,#efe4d8);overflow:hidden;display:grid;place-items:center;color:#6b4a4c;box-shadow:inset 0 0 0 1px #e8dccf,inset 0 6px 24px rgb(150 125 100/.12)}
 .lens video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.lens.hit::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 4px #7f9a6d,inset 0 0 60px rgb(127 154 109/.45);animation:hitf .7s ease-out forwards;pointer-events:none}.lens.hit .cn{border-color:#7f9a6d}@keyframes hitf{to{opacity:0}}
 .lens .ghost{position:absolute;inset:30% 22%;opacity:.16;background:repeating-linear-gradient(90deg,#7a5458 0 3px,transparent 3px 6px,#fff 6px 7px,transparent 7px 12px,#fff 12px 16px,transparent 16px 19px)}
 .cn{position:absolute;width:38px;height:38px;border:3.5px solid #ae9a83;filter:drop-shadow(0 2px 4px rgb(150 125 100/.35));transition:border-color .2s}
 .cn.a{top:16%;right:10%;border-left:0;border-bottom:0;border-radius:0 14px 0 0}.cn.b{top:16%;left:10%;border-right:0;border-bottom:0;border-radius:14px 0 0 0}.cn.c{bottom:16%;right:10%;border-left:0;border-top:0;border-radius:0 0 14px 0}.cn.d{bottom:16%;left:10%;border-right:0;border-top:0;border-radius:0 0 0 14px}
@@ -924,6 +925,32 @@ async function initDetector(){
 }
 function zx(cv,alt){if(!zr)return null;try{const L=new ZXing.HTMLCanvasElementLuminanceSource(cv);return zr.decode(new ZXing.BinaryBitmap(alt?new ZXing.GlobalHistogramBinarizer(L):new ZXing.HybridBinarizer(L))).getText()}catch{return null}finally{try{zr.reset()}catch{}}}
 async function detect(cv,alt){if(bd){try{const r=await bd.detect(cv);if(r[0])return r[0].rawValue}catch{}}return zx(cv,alt)}
+/* fast engine: zxing-cpp compiled to WebAssembly, running in a background worker so the camera never stutters */
+const ZW_URL='https://cdn.jsdelivr.net/npm/zxing-wasm@3.1.8/dist/iife/reader/index.js';
+let zw=null,zwReady=false,zwSeq=0;const zwCb=new Map();
+function initWasm(){
+ if(zw||typeof Worker==='undefined')return;
+ try{
+  const src=`importScripts(${JSON.stringify(ZW_URL)});const O={formats:['Code128','EAN13','QRCode','Code39'],tryHarder:true,tryRotate:true,tryInvert:false,tryDownscale:true,maxNumberOfSymbols:1};
+ZXingWASM.prepareZXingModule({fireImmediately:true}).then(()=>postMessage({ready:1}),e=>postMessage({fail:String(e)}));
+onmessage=async e=>{const {id,img}=e.data;try{const r=await ZXingWASM.readBarcodes(img,O);postMessage({id,text:r[0]?.text||null})}catch(err){postMessage({id,text:null})}};`;
+  zw=new Worker(URL.createObjectURL(new Blob([src],{type:'text/javascript'})));
+  zw.onmessage=e=>{const d=e.data;if(d.ready){zwReady=true;return}if(d.fail){zw.terminate();zw=null;zwReady=false;return}const cb=zwCb.get(d.id);if(cb){zwCb.delete(d.id);cb(d.text)}};
+  zw.onerror=()=>{try{zw.terminate()}catch{}zw=null;zwReady=false;for(const cb of zwCb.values())cb(null);zwCb.clear()};
+ }catch{zw=null}
+}
+function wasmRead(img){return new Promise(ok=>{if(!zw||!zwReady)return ok(null);const id=++zwSeq,t=setTimeout(()=>{zwCb.delete(id);ok(null)},2500);zwCb.set(id,x=>{clearTimeout(t);ok(x)});try{zw.postMessage({id,img},[img.data.buffer])}catch{zw.postMessage({id,img})}})}
+/* one view of the frame: whole picture, centre close-up, or centre turned ±30° for tilted labels */
+function viewOf(src,w,h,mode,ang,cv){
+ const k=mode==='full'?1:.5,sw=w*k,sh=h*k,sx=(w-sw)/2,sy=(h-sh)/2,ow=Math.round(Math.min(1280,sw)),oh=Math.round(ow*sh/sw);
+ cv.width=ow;cv.height=oh;const x=cv.getContext('2d',{willReadFrequently:true});
+ if(ang){x.fillStyle='#bbb';x.fillRect(0,0,ow,oh);x.translate(ow/2,oh/2);x.rotate(ang);x.translate(-ow/2,-oh/2)}
+ x.drawImage(src,sx,sy,sw,sh,0,0,ow,oh);x.setTransform(1,0,0,1,0,0);return x.getImageData(0,0,ow,oh);
+}
+async function readAny(src,w,h){/* photo: try every view */
+ if(zw&&zwReady){const cv=document.createElement('canvas');for(const [m,a] of [['full',0],['crop',0],['crop',.5],['crop',-.5]]){const t=await wasmRead(viewOf(src,w,h,m,a,cv));if(t)return t}}
+ return null;
+}
 async function tuneCam(st){try{const t=st.getVideoTracks()[0],c=t.getCapabilities?.()||{},adv={};
  if(c.focusMode?.includes('continuous'))adv.focusMode='continuous';
  if(c.zoom&&c.zoom.max>=1.6)adv.zoom=Math.min(2,c.zoom.max); /* lets the phone stay far enough away to focus on a small label */
@@ -936,30 +963,45 @@ async function fileToCanvas(file){
 const lensTxt=t=>$('#lensTxt').textContent=t;
 $('#snap').addEventListener('change',async e=>{
  const f=e.target.files?.[0];e.target.value='';if(!f)return;lensTxt('جارٍ قراءة الباركود…');
- try{const cv=await fileToCanvas(f);let code=await detect(cv)||await detect(cv,true);if(!code){const r=rot(cv);code=await detect(r)||await detect(r,true)}
+ try{const cv=await fileToCanvas(f);let code=await readAny(cv,cv.width,cv.height)||await detect(cv)||await detect(cv,true);if(!code){const r=rot(cv);code=await detect(r)||await detect(r,true)}
   if(code)onCode(code);else{sound('err');toast('لم يُقرأ الباركود. قرّب الجوال واجعل الباركود أفقياً وواضحاً','err')}}
  catch{toast('تعذر فتح الصورة','err')}
  lensTxt(stream?'وجّه الكاميرا نحو الباركود':'اضغط هنا لتصوير الباركود');
 });
 let stream=null,loopT=0,lastCode='',lastAt=0,camDenied=false;
 async function startLive(auto=false){
- if(stream)return;
+ if(stream)return;initWasm();
  try{if(!navigator.mediaDevices?.getUserMedia)throw 0;stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false});tuneCam(stream)}
  catch{stream=null;camDenied=true;lensTxt('اضغط هنا لتصوير الباركود');if(!auto)toast('الكاميرا المباشرة غير مسموحة هنا. استخدم «تصوير الباركود» أو قارئ USB','warn');return}
  if(view!=='scan'){stopLive();return}
  const v=$('#video');v.srcObject=stream;v.hidden=false;$('#ghost').hidden=true;$('#stopCam').hidden=false;$('#liveBtn').hidden=true;lensTxt('وجّه الكاميرا نحو الباركود');
  try{await v.play()}catch{}
- const cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true});let pass=0;
- /* each frame tries a different view: small (filters camera noise), centre close-up (small labels far away), larger, and a second threshold method */
+ const cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true});let pass=0,t0=Date.now(),seen='',seenAt=0,lastHint=0;
+ /* views tried in turn; the whole frame comes back every other time because it is the most likely to read */
+ const VIEWS=[['full',0],['crop',0],['full',0],['crop',.5],['full',0],['crop',-.5]];
  const PASSES=[[900,.8,.6,false],[1000,.5,.4,false],[1400,.9,.5,false],[900,.8,.6,true]];
+ const hints=['وجّه الكاميرا نحو الباركود','قرّب الجوال قليلاً من الملصق','اجعل الباركود داخل الإطار وثبّت يدك','ابعد عن الإضاءة المنعكسة على الملصق'];
+ const accept=code=>{
+  const now=Date.now();if(code===lastCode&&now-lastAt<1800)return;
+  /* a code that belongs to a product is taken at once; anything else must be read twice in a row so a misread never shows */
+  if(!findCode(code)){if(seen!==code||now-seenAt>1500){seen=code;seenAt=now;return}}
+  seen='';lastCode=code;lastAt=now;t0=now;
+  const L=$('#lens');L.classList.remove('hit');void L.offsetWidth;L.classList.add('hit');
+  onCode(code);
+ };
  const tick=async()=>{if(!stream)return;
-  if(v.videoWidth&&!dlg.open&&!cdlg.open){const w=v.videoWidth,h=v.videoHeight,[sw,fx,fy,al]=PASSES[pass++%PASSES.length],cw=w*fx,ch=h*fy;cv.width=Math.min(sw,cw);cv.height=Math.round(cv.width*ch/cw);cx.drawImage(v,(w-cw)/2,(h-ch)/2,cw,ch,0,0,cv.width,cv.height);
-   const code=await detect(cv,al);
-   if(code&&(code!==lastCode||Date.now()-lastAt>1800)){lastCode=code;lastAt=Date.now();onCode(code)}}
-  loopT=setTimeout(tick,130)};
+  let wait=16;
+  if(v.videoWidth&&!dlg.open&&!cdlg.open&&document.visibilityState==='visible'){
+   const w=v.videoWidth,h=v.videoHeight;let code=null;
+   if(zw&&zwReady){const [m,a]=VIEWS[pass++%VIEWS.length];code=await wasmRead(viewOf(v,w,h,m,a,cv))}
+   else{const [sw,fx,fy,al]=PASSES[pass++%PASSES.length],cw=w*fx,ch=h*fy;cv.width=Math.min(sw,cw);cv.height=Math.round(cv.width*ch/cw);cx.drawImage(v,(w-cw)/2,(h-ch)/2,cw,ch,0,0,cv.width,cv.height);code=await detect(cv,al);wait=60}
+   if(code)accept(code);
+   const idle=Date.now()-t0;if(idle>3500&&Date.now()-lastHint>2600){lastHint=Date.now();lensTxt(hints[1+Math.floor(idle/2600)%3])}
+  }else wait=150;
+  if(stream)loopT=setTimeout(tick,wait)};
  tick();
 }
-function stopLive(){clearTimeout(loopT);stream?.getTracks().forEach(t=>t.stop());stream=null;const v=$('#video');v.srcObject=null;v.hidden=true;$('#ghost').hidden=false;$('#stopCam').hidden=true;$('#liveBtn').hidden=false;lensTxt('اضغط هنا لتصوير الباركود')}
+function stopLive(){clearTimeout(loopT);$('#lens').classList.remove('hit');stream?.getTracks().forEach(t=>t.stop());stream=null;const v=$('#video');v.srcObject=null;v.hidden=true;$('#ghost').hidden=false;$('#stopCam').hidden=true;$('#liveBtn').hidden=false;lensTxt('اضغط هنا لتصوير الباركود')}
 $('#liveBtn').onclick=()=>startLive(false);
 $('#lens').addEventListener('click',e=>{if(stream||e.target.closest('#stopCam'))e.preventDefault()});$('#stopCam').onclick=stopLive;
 $('#quick').onclick=e=>{quick=!quick;e.currentTarget.setAttribute('aria-pressed',quick)};
@@ -1551,7 +1593,7 @@ function route(){const h=location.hash.slice(1);view=['home','scan','stock','mov
 addEventListener('hashchange',route);refresh();initDetector();route();
 
 /* ===== app update notice ===== */
-const APP_V='2026.12.10-2';
+const APP_V='2026.12.10-3';
 let updTag=null,updNew='',updChecked=false;
 async function checkUpdate(){
  if(updNew||!/^https?:$/.test(location.protocol))return;
@@ -1653,6 +1695,7 @@ async function onSession(session){
  setSync('busy','جارٍ التحميل…');
  try{await loadAll();subscribe();setSync('on','متزامن · الآن')}catch(e){setSync('off','تعذر التحميل — تحقق من الإنترنت')}
  renderMembers();
+ window.requestIdleCallback?requestIdleCallback(initWasm,{timeout:4000}):setTimeout(initWasm,2500);
 }
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){checkUpdate();if(started)loadAll().then(subscribe).catch(()=>{})}});
 addEventListener('online',()=>{if(started)loadAll().then(subscribe).catch(()=>{})});
