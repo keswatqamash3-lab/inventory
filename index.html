@@ -806,17 +806,21 @@ async function initDetector(){
  try{if('BarcodeDetector' in window){const f=await BarcodeDetector.getSupportedFormats();if(f.includes('code_128'))bd=new BarcodeDetector({formats:f.filter(x=>['code_128','qr_code','ean_13','code_39'].includes(x))})}}catch{}
  if(typeof ZXing!=='undefined'){zr=new ZXing.MultiFormatReader();const h=new Map();h.set(ZXing.DecodeHintType.POSSIBLE_FORMATS,[ZXing.BarcodeFormat.CODE_128,ZXing.BarcodeFormat.QR_CODE,ZXing.BarcodeFormat.EAN_13,ZXing.BarcodeFormat.CODE_39]);h.set(ZXing.DecodeHintType.TRY_HARDER,true);zr.setHints(h)}
 }
-function zx(cv){if(!zr)return null;try{return zr.decode(new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(new ZXing.HTMLCanvasElementLuminanceSource(cv)))).getText()}catch{return null}finally{try{zr.reset()}catch{}}}
-async function detect(cv){if(bd){try{const r=await bd.detect(cv);if(r[0])return r[0].rawValue}catch{}}return zx(cv)}
+function zx(cv,alt){if(!zr)return null;try{const L=new ZXing.HTMLCanvasElementLuminanceSource(cv);return zr.decode(new ZXing.BinaryBitmap(alt?new ZXing.GlobalHistogramBinarizer(L):new ZXing.HybridBinarizer(L))).getText()}catch{return null}finally{try{zr.reset()}catch{}}}
+async function detect(cv,alt){if(bd){try{const r=await bd.detect(cv);if(r[0])return r[0].rawValue}catch{}}return zx(cv,alt)}
+async function tuneCam(st){try{const t=st.getVideoTracks()[0],c=t.getCapabilities?.()||{},adv={};
+ if(c.focusMode?.includes('continuous'))adv.focusMode='continuous';
+ if(c.zoom&&c.zoom.max>=1.6)adv.zoom=Math.min(2,c.zoom.max); /* lets the phone stay far enough away to focus on a small label */
+ if(Object.keys(adv).length)await t.applyConstraints({advanced:[adv]})}catch{}}
 function rot(cv){const r=document.createElement('canvas');r.width=cv.height;r.height=cv.width;const x=r.getContext('2d');x.translate(r.width/2,r.height/2);x.rotate(Math.PI/2);x.drawImage(cv,-cv.width/2,-cv.height/2);return r}
 async function fileToCanvas(file){
  let img;try{img=await createImageBitmap(file)}catch{img=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=URL.createObjectURL(file)})}
- const w=img.width,h=img.height,s=Math.min(1,1400/Math.max(w,h)),cv=document.createElement('canvas');cv.width=Math.round(w*s);cv.height=Math.round(h*s);cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);return cv;
+ const w=img.width,h=img.height,s=Math.min(1,2400/Math.max(w,h)),cv=document.createElement('canvas');cv.width=Math.round(w*s);cv.height=Math.round(h*s);cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);return cv;
 }
 const lensTxt=t=>$('#lensTxt').textContent=t;
 $('#snap').addEventListener('change',async e=>{
  const f=e.target.files?.[0];e.target.value='';if(!f)return;lensTxt('جارٍ قراءة الباركود…');
- try{const cv=await fileToCanvas(f);let code=await detect(cv);if(!code)code=await detect(rot(cv));
+ try{const cv=await fileToCanvas(f);let code=await detect(cv)||await detect(cv,true);if(!code){const r=rot(cv);code=await detect(r)||await detect(r,true)}
   if(code)onCode(code);else{sound('err');toast('لم يُقرأ الباركود. قرّب الجوال واجعل الباركود أفقياً وواضحاً','err')}}
  catch{toast('تعذر فتح الصورة','err')}
  lensTxt(stream?'وجّه الكاميرا نحو الباركود':'اضغط هنا لتصوير الباركود');
@@ -824,15 +828,17 @@ $('#snap').addEventListener('change',async e=>{
 let stream=null,loopT=0,lastCode='',lastAt=0,camDenied=false;
 async function startLive(auto=false){
  if(stream)return;
- try{if(!navigator.mediaDevices?.getUserMedia)throw 0;stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false})}
+ try{if(!navigator.mediaDevices?.getUserMedia)throw 0;stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false});tuneCam(stream)}
  catch{stream=null;camDenied=true;lensTxt('اضغط هنا لتصوير الباركود');if(!auto)toast('الكاميرا المباشرة غير مسموحة هنا. استخدم «تصوير الباركود» أو قارئ USB','warn');return}
  if(view!=='scan'){stopLive();return}
  const v=$('#video');v.srcObject=stream;v.hidden=false;$('#ghost').hidden=true;$('#stopCam').hidden=false;$('#liveBtn').hidden=true;lensTxt('وجّه الكاميرا نحو الباركود');
  try{await v.play()}catch{}
- const cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true});
+ const cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true});let pass=0;
+ /* each frame tries a different view: small (filters camera noise), centre close-up (small labels far away), larger, and a second threshold method */
+ const PASSES=[[900,.8,.6,false],[1000,.5,.4,false],[1400,.9,.5,false],[900,.8,.6,true]];
  const tick=async()=>{if(!stream)return;
-  if(v.videoWidth&&!dlg.open&&!cdlg.open){const w=v.videoWidth,h=v.videoHeight,cw=w*.8,ch=h*.6;cv.width=Math.min(900,cw);cv.height=cv.width*ch/cw;cx.drawImage(v,(w-cw)/2,(h-ch)/2,cw,ch,0,0,cv.width,cv.height);
-   const code=await detect(cv);
+  if(v.videoWidth&&!dlg.open&&!cdlg.open){const w=v.videoWidth,h=v.videoHeight,[sw,fx,fy,al]=PASSES[pass++%PASSES.length],cw=w*fx,ch=h*fy;cv.width=Math.min(sw,cw);cv.height=Math.round(cv.width*ch/cw);cx.drawImage(v,(w-cw)/2,(h-ch)/2,cw,ch,0,0,cv.width,cv.height);
+   const code=await detect(cv,al);
    if(code&&(code!==lastCode||Date.now()-lastAt>1800)){lastCode=code;lastAt=Date.now();onCode(code)}}
   loopT=setTimeout(tick,130)};
  tick();
@@ -1270,11 +1276,17 @@ function labelCanvas(p,size,showColor){
  let fs=Math.round(H*.15);const setF=(w,f)=>x.font=`${w} ${f}px ${FONT}`;setF(700,fs);
  while(x.measureText(p.name).width>W-pad*2&&fs>10){fs--;setF(700,fs)}
  x.textBaseline='alphabetic';const mt=x.measureText(p.name),asc=Math.ceil(mt.actualBoundingBoxAscent||fs*.85),dsc=Math.ceil(mt.actualBoundingBoxDescent||fs*.4),gap=Math.round(H*.08);
- const bc=document.createElement('canvas');JsBarcode(bc,p.sku,{format:'CODE128',width:4,height:130,displayValue:true,fontSize:36,font:'monospace',fontOptions:'bold',textMargin:4,margin:0,background:'#ffffff',lineColor:'#000000'});
- const textH=asc+dsc+gap,aw=W-pad*2,ah=H-pad*2-textH,sc=Math.min(aw/bc.width,ah/bc.height),bw=Math.round(bc.width*sc),bh=Math.round(bc.height*sc);
- const y0=Math.round((H-(textH+bh))/2);
+ // Bars are drawn one by one from the CODE128 pattern at their exact (fractional) width, each made slightly thinner
+ // than its slot (≈0.08 mm). Label printers spread ink by about that much, so the printed bars come out right instead of
+ // smudged; a white margin of 10 bar-widths is kept on each side for the camera.
+ const probe=document.createElement('canvas');JsBarcode(probe,p.sku,{format:'CODE128',width:1,height:1,displayValue:false,margin:0});
+ const pd=probe.getContext('2d').getImageData(0,0,probe.width,1).data,mods=probe.width;
+ const fsS=Math.max(11,Math.round(H*.12)),textH=asc+dsc+gap,mw=(W-pad*2)/(mods+20),barW=mw*mods;
+ const barH=Math.max(20,H-pad*2-textH-fsS-Math.round(H*.03)),y0=Math.round((H-(textH+barH+fsS+Math.round(H*.03)))/2),bx=(W-barW)/2,by=y0+textH;
  x.fillText(p.name,W/2,y0+asc);
- x.imageSmoothingEnabled=false;x.drawImage(bc,Math.round((W-bw)/2),y0+textH,bw,bh);
+ const shave=Math.min(mw*.45,.08*PX);x.fillStyle='#000';
+ for(let i=0;i<mods;){if(pd[i*4]<128){let j=i;while(j<mods&&pd[j*4]<128)j++;x.fillRect(bx+i*mw+shave/2,by,(j-i)*mw-shave,barH);i=j}else i++}
+ x.direction='ltr';x.font=`700 ${fsS}px monospace`;x.textBaseline='top';x.fillText(p.sku,W/2,by+barH+Math.round(H*.03));
  return cv;
 }
 async function loadJsPDF(){if(window.jspdf)return window.jspdf;await new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';sc.onload=ok;sc.onerror=no;document.head.append(sc)});return window.jspdf}
