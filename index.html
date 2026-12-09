@@ -1595,16 +1595,26 @@ function route(){const h=location.hash.slice(1);view=['home','scan','stock','mov
 addEventListener('hashchange',route);refresh();initDetector();route();
 
 /* ===== app update notice ===== */
-const APP_V='2026.12.10-4';
+const APP_V='2026.12.10-5';
 let updTag=null,updNew='',updChecked=false;
-async function checkUpdate(){
+const newer=v=>!!v&&String(v).localeCompare(APP_V,'en',{numeric:true})>0;
+let updTries=0;
+async function checkUpdate(force){
  if(updNew||!/^https?:$/.test(location.protocol))return;
  const u=()=>location.pathname+'?_u='+Date.now();
  try{
-  if(updChecked){const h=await fetch(u(),{method:'HEAD',cache:'no-store'});const t=h.ok&&(h.headers.get('etag')||h.headers.get('last-modified'));if(!t||t===updTag)return;updTag=t}
+  if(updChecked&&!force){const h=await fetch(u(),{method:'HEAD',cache:'no-store'});const t=h.ok&&(h.headers.get('etag')||h.headers.get('last-modified'));if(!t||t===updTag)return;updTag=t}
   const r=await fetch(u(),{cache:'no-store'});if(!r.ok)return;updTag=r.headers.get('etag')||r.headers.get('last-modified');updChecked=true;
   const v=(await r.text()).match(/const APP_V='([^']+)'/)?.[1];
-  if(v&&v.localeCompare(APP_V,'en',{numeric:true})>0){updNew=v;$('#upd').hidden=false;sound('ok')}
+  if(newer(v)){updNew=v;$('#upd').hidden=false;sound('ok')}
+  else if(force&&++updTries<20)setTimeout(()=>checkUpdate(true),6000);/* signal came before the site finished publishing: keep trying */
+ }catch{if(force&&++updTries<20)setTimeout(()=>checkUpdate(true),6000)}
+}
+/* instant notice: when a new version is published, a signal reaches every open device through the live connection */
+function watchVersion(){
+ try{
+  sb.channel('inv-meta').on('postgres_changes',{event:'*',schema:'public',table:'inv_meta'},p=>{if(p.new?.key==='app_version'&&newer(p.new.value)){updTries=0;checkUpdate(true)}}).subscribe(()=>{});
+  Promise.resolve(sb.from('inv_meta').select('value').eq('key','app_version').maybeSingle()).then(r=>{if(newer(r?.data?.value))checkUpdate(true)}).catch(()=>{});
  }catch{}
 }
 $('#updGo').onclick=()=>{const b=$('#updGo');b.disabled=true;b.textContent='جارٍ التحديث…';location.replace(location.pathname+'?v='+encodeURIComponent(updNew)+location.hash)};
@@ -1715,7 +1725,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-memd
 
 (async()=>{
  if(!window.supabase?.createClient){showAuth();amsg('تعذر تحميل البرنامج، تحقق من الإنترنت ثم أعد فتح الصفحة','err');return}
- sb=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+ sb=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});watchVersion();
  sb.auth.onAuthStateChange(async(ev,session)=>{
   if(ev==='PASSWORD_RECOVERY'){$('#auth').hidden=true;const ok=await ask({title:'كلمة مرور جديدة',html:'<input id="np" type="password" minlength="6" dir="ltr" placeholder="كلمة المرور الجديدة" autocomplete="new-password">',ok:'حفظ'});const v=document.querySelector('#np')?.value;if(ok&&v){const {error}=await sb.auth.updateUser({password:v});toast(error?'تعذر الحفظ':'تم تغيير كلمة المرور',error?'err':'ok')}}
   if(ev==='SIGNED_IN'||ev==='INITIAL_SESSION'||ev==='SIGNED_OUT')setTimeout(()=>onSession(session),0);
