@@ -565,7 +565,7 @@ dialog::backdrop{background:rgb(110 90 75/.28);backdrop-filter:blur(4px);-webkit
 .pinfo{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:14px;padding:12px 14px;border-radius:14px;background:var(--roseS)}
 .ck{display:flex;align-items:center;gap:10px;font-size:14px;min-height:44px;cursor:pointer}.ck input{width:22px;min-height:22px;height:22px;accent-color:#a8917a}
 #printArea{display:none}
-@media print{body:not(.rp)>*:not(#printArea){display:none!important}body.rp>*:not(main){display:none!important}body.rp main section:not(#v-reports),body.rp .noprint{display:none!important}body.rp main{padding:0!important}body.rp #v-reports{display:block!important;animation:none!important;padding:0!important}body.rp .card{box-shadow:none!important;break-inside:avoid}body.rp .dcols{overflow:visible}body.rp .rt{font-size:11px}body.rp .scroll{overflow:visible}#printArea{display:block!important}body{background:#fff!important;background-image:none!important}#printArea img{display:block;break-inside:avoid}#printArea .pg{display:grid;break-after:page}#printArea .lp{width:100vw;height:100vh;display:flex;align-items:center;justify-content:center;break-after:page;page-break-after:always;overflow:hidden}#printArea .lp img{width:100%;height:100%;object-fit:contain}}
+@media print{body:not(.rp)>*:not(#printArea){display:none!important}body.rp>*:not(main){display:none!important}body.rp main section:not(#v-reports),body.rp .noprint{display:none!important}body.rp main{padding:0!important}body.rp #v-reports{display:block!important;animation:none!important;padding:0!important}body.rp .card{box-shadow:none!important;break-inside:avoid}body.rp .dcols{overflow:visible}body.rp .rt{font-size:11px}body.rp .scroll{overflow:visible}#printArea{display:block!important}body{background:#fff!important;background-image:none!important}#printArea img{display:block;break-inside:avoid}#printArea .pg{display:grid;break-after:page}#printArea .a4p{width:100%;height:100vh;max-height:100vh;aspect-ratio:210/297;display:flex;break-after:page;page-break-after:always;overflow:hidden;margin:0 auto}#printArea .a4p:last-child{break-after:auto;page-break-after:auto}#printArea .a4g{flex:1;display:grid;width:100%;height:100%}#printArea .a4g>div{min-width:0;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden;padding:1.2mm;box-sizing:border-box}#printArea .a4g img{max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;display:block}#printArea .lp{width:100vw;height:100vh;display:flex;align-items:center;justify-content:center;break-after:page;page-break-after:always;overflow:hidden}#printArea .lp img{width:100%;height:100%;object-fit:contain}}
 .hs{position:relative;z-index:6;display:flex;align-items:center;gap:10px;padding:4px 18px;margin-bottom:16px;background:var(--card);border:1px solid var(--line);border-radius:20px;box-shadow:var(--sh1);transition:box-shadow .2s,border-color .2s}
 .hs:focus-within{border-color:var(--rose);box-shadow:0 0 0 4px var(--roseS),var(--sh2)}
 .hs>svg{width:22px;height:22px;color:var(--mut);flex:none}
@@ -1580,7 +1580,7 @@ $('#rPrint').onclick=async e=>{
 };
 
 /* ===== barcode printing ===== */
-const SIZES={'50x25':{n:'ملصق 50×25 ملم · طابعة ملصقات',w:50,h:25},'40x30':{n:'ملصق 40×30 ملم',w:40,h:30},'60x40':{n:'ملصق 60×40 ملم',w:60,h:40},'100x50':{n:'ملصق 100×50 ملم',w:100,h:50},'a4':{n:'ورقة A4 · 24 ملصق (70×37)',w:70,h:37,a4:true}};
+const SIZES={'50x25':{n:'ملصق 50×25 ملم · طابعة ملصقات',w:50,h:25},'40x30':{n:'ملصق 40×30 ملم',w:40,h:30},'60x40':{n:'ملصق 60×40 ملم',w:60,h:40},'100x50':{n:'ملصق 100×50 ملم',w:100,h:50},'a4':{n:'ورقة A4 · 24 ملصق (3×8)',w:70,h:37,a4:true,c:3,r:8},'a4b':{n:'ورقة A4 · 14 ملصق كبير (2×7)',w:105,h:42.4,a4:true,c:2,r:7}};
 let pset={size:'50x25',color:true};try{Object.assign(pset,JSON.parse(localStorage.getItem('inv-print')||'{}'))}catch{}
 if(!SIZES[pset.size])pset.size='50x25';pset.color=false;
 const PX=12,FONT='"IBM Plex Sans Arabic",Arial,sans-serif';
@@ -1618,7 +1618,7 @@ async function buildPdf(items,size,showColor){
  let i=0;
  for(const {p,n} of items){const url=labelCanvas(p,size,showColor).toDataURL('image/png'),alias='L'+p.id;
   for(let k=0;k<n;k++,i++){
-   if(z.a4){const slot=i%24;if(slot===0&&i>0)doc.addPage('a4','portrait');doc.addImage(url,'PNG',(slot%3)*70,.5+Math.floor(slot/3)*37,70,37,alias,'FAST')}
+   if(z.a4){const per=z.c*z.r,slot=i%per,cw=210/z.c,ch=297/z.r;if(slot===0&&i>0)doc.addPage('a4','portrait');doc.addImage(url,'PNG',(slot%z.c)*cw+(cw-z.w)/2,Math.floor(slot/z.c)*ch+(ch-z.h)/2,z.w,z.h,alias,'FAST')}
    else{if(i>0)doc.addPage([z.w,z.h],ori);doc.addImage(url,'PNG',0,0,z.w,z.h,alias,'FAST')}}}
  return doc.output('blob');
 }
@@ -1629,7 +1629,7 @@ async function doPrint(items,size,showColor){
  const z=SIZES[size],pa=$('#printArea');
  $('#pageStyle').textContent=z.a4?'@page{size:A4 portrait;margin:0}':`@page{size:${z.w}mm ${z.h}mm;margin:0}`;
  const urls=items.map(({p,n})=>[labelCanvas(p,size,showColor).toDataURL('image/png'),n]);
- if(z.a4){const all=urls.flatMap(([u,n])=>Array(n).fill(u));let h='';for(let i=0;i<all.length;i+=24)h+=`<div class="pg" style="grid-template-columns:repeat(3,70mm);width:210mm;height:296mm;align-content:start;padding-top:.5mm">${all.slice(i,i+24).map(u=>`<img src="${u}" style="width:70mm;height:37mm">`).join('')}</div>`;pa.innerHTML=h}
+ if(z.a4){const per=z.c*z.r,all=urls.flatMap(([u,n])=>Array(n).fill(u));let h='';for(let i=0;i<all.length;i+=per)h+=`<div class="a4p"><div class="a4g" style="grid-template-columns:repeat(${z.c},minmax(0,1fr));grid-template-rows:repeat(${z.r},minmax(0,1fr))">${all.slice(i,i+per).map(u=>`<div><img src="${u}" alt=""></div>`).join('')}</div></div>`;pa.innerHTML=h}
  else pa.innerHTML=urls.map(([u,n])=>Array(n).fill(`<div class="lp"><img src="${u}" alt=""></div>`).join('')).join('');
  if(dlg.open)dlg.close();
  try{await Promise.all([...pa.querySelectorAll('img')].slice(0,3).map(i=>i.decode().catch(()=>{})));window.print()}
@@ -1655,7 +1655,7 @@ function printDlg(pre){
  const items=()=>(sel==='all'?ps:[S.products[sel]]).filter(Boolean).map(p=>({p,n:qty}));
  const upd=()=>{
   if(document.activeElement!==pQ)pQ.value=qty;
-  const tot=items().reduce((a,x)=>a+x.n,0),z=SIZES[pset.size],pages=z.a4?Math.ceil(tot/24):tot,too=tot>3000;
+  const tot=items().reduce((a,x)=>a+x.n,0),z=SIZES[pset.size],pages=z.a4?Math.ceil(tot/(z.c*z.r)):tot,too=tot>3000;
   b.querySelector('#pQL').textContent=sel==='all'?'عدد الملصقات لكل صنف':'عدد الملصقات';
   b.querySelector('#pI').innerHTML=too?'<b style="color:var(--bad)">الحد الأقصى 3000 ملصق في المرة الواحدة</b>':`<span>الإجمالي: <b>${fmt(tot)}</b> ملصق</span><span>${z.a4?fmt(pages)+' ورقة A4':'ملصق في كل صفحة'}</span>`;
   b.querySelectorAll('#pPdf,#pGo').forEach(x=>x.disabled=!tot||too);
@@ -1738,7 +1738,7 @@ function route(){const h=location.hash.slice(1);view=['home','scan','stock','mov
 addEventListener('hashchange',route);refresh();initDetector();route();
 
 /* ===== app update notice ===== */
-const APP_V='2026.12.10-13';
+const APP_V='2026.12.10-14';
 let updTag=null,updNew='',updChecked=false;
 const newer=v=>!!v&&String(v).localeCompare(APP_V,'en',{numeric:true})>0;
 let updTries=0;
