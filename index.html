@@ -719,6 +719,15 @@ function drawSnd(){$('#sndBtn').innerHTML=sndOn?'<svg viewBox="0 0 24 24" fill="
 drawSnd();
 const SKINS=[['rose','بيج ووردي'],['sand','رملي ذهبي'],['blush','وردي ناعم'],['mocha','موكا'],['greige','رمادي دافئ'],['sky','سماوي هادئ']];
 function applySkin(id){document.documentElement.dataset.skin=id;try{localStorage.setItem('inv-skin',id)}catch{}const m=document.querySelector('meta[name=theme-color]');if(m)m.content=getComputedStyle(document.documentElement).getPropertyValue('--bg').trim()||'#f7f1ea'}
+/* settings shared by every device: theme, sound on/off, volume */
+let setT=0;
+function pushSettings(){if(!started||!sb)return;clearTimeout(setT);setT=setTimeout(()=>{sb.from('inv_settings').upsert({key:'ui',value:{skin:document.documentElement.dataset.skin||'rose',snd:sndOn,vol:VOL},updated_by:me,updated_at:new Date().toISOString()}).then(r=>{if(r?.error)toast('تعذر مزامنة الإعدادات','warn')},()=>{})},250)}
+function applySettings(v){if(!v||typeof v!=='object')return;
+ if(v.skin&&SKINS.some(x=>x[0]===v.skin)&&v.skin!==document.documentElement.dataset.skin)applySkin(v.skin);
+ if(typeof v.snd==='boolean'&&v.snd!==sndOn){sndOn=v.snd;try{localStorage.setItem('inv-sound',sndOn?'1':'0')}catch{}drawSnd()}
+ if(typeof v.vol==='number'&&v.vol>0&&v.vol<3){VOL=v.vol;try{localStorage.setItem('inv-vol',VOL)}catch{}}
+ if(dlg.open&&$('#dlgBody .skins')){$$('#dlgBody .skin').forEach(x=>x.classList.toggle('on',x.dataset.skin===document.documentElement.dataset.skin));$$('#dlgBody [data-vol]').forEach(x=>x.classList.toggle('on',Math.abs(VOL-+x.dataset.vol)<.01));$('#sSnd')?.setAttribute('aria-pressed',sndOn)}}
+async function loadSettings(){try{const {data}=await sb.from('inv_settings').select('value').eq('key','ui').maybeSingle();if(data?.value)applySettings(data.value)}catch{}}
 function settingsDlg(){
  const cur=document.documentElement.dataset.skin||'rose',cs=id=>{const d=document.documentElement,old=d.dataset.skin;d.dataset.skin=id;const g=k=>getComputedStyle(d).getPropertyValue(k).trim(),r={bg:g('--bg'),g1:g('--g1'),g2:g('--g2'),g3:g('--g3'),card:g('--card')};d.dataset.skin=old;return r};
  const vols=[[.5,'هادئ'],[1,'متوسط'],[1.6,'عالي']];
@@ -730,13 +739,13 @@ function settingsDlg(){
    <button type="button" class="btn" id="sTry">تجربة الصوت</button></div></div>
   <p class="sm mut" style="margin:0;text-align:center">الإعدادات تُحفظ في هذا الجهاز · الإصدار <span dir="ltr">${APP_V}</span></p></div>`);
  b.onclick=e=>{const t=e.target.closest('button');if(!t)return;
-  if(t.dataset.skin){applySkin(t.dataset.skin);b.querySelectorAll('.skin').forEach(x=>x.classList.toggle('on',x===t));sound('soft')}
-  else if(t.dataset.vol){VOL=+t.dataset.vol;try{localStorage.setItem('inv-vol',VOL)}catch{}b.querySelectorAll('[data-vol]').forEach(x=>x.classList.toggle('on',x===t));if(sndOn)SND.tap()}
-  else if(t.id==='sSnd'){sndOn=!sndOn;try{localStorage.setItem('inv-sound',sndOn?'1':'0')}catch{}t.setAttribute('aria-pressed',sndOn);drawSnd();if(sndOn)sound('ok')}
+  if(t.dataset.skin){applySkin(t.dataset.skin);b.querySelectorAll('.skin').forEach(x=>x.classList.toggle('on',x===t));sound('soft');pushSettings()}
+  else if(t.dataset.vol){VOL=+t.dataset.vol;try{localStorage.setItem('inv-vol',VOL)}catch{}b.querySelectorAll('[data-vol]').forEach(x=>x.classList.toggle('on',x===t));if(sndOn)SND.tap();pushSettings()}
+  else if(t.id==='sSnd'){sndOn=!sndOn;try{localStorage.setItem('inv-sound',sndOn?'1':'0')}catch{}t.setAttribute('aria-pressed',sndOn);drawSnd();if(sndOn)sound('ok');pushSettings()}
   else if(t.id==='sTry'){if(!sndOn)return toast('الأصوات مقفلة','warn');SND.tap();setTimeout(()=>SND.tap(),180);setTimeout(()=>SND.scan(),420);setTimeout(()=>SND.ok(),900)}};
 }
 $('#setBtn').onclick=settingsDlg;applySkin(document.documentElement.dataset.skin||'rose');
-$('#sndBtn').onclick=()=>{sndOn=!sndOn;try{localStorage.setItem('inv-sound',sndOn?'1':'0')}catch{}drawSnd();if(sndOn)sound('ok')};
+$('#sndBtn').onclick=()=>{sndOn=!sndOn;try{localStorage.setItem('inv-sound',sndOn?'1':'0')}catch{}drawSnd();if(sndOn)sound('ok');pushSettings()};
 document.addEventListener('click',e=>{const rp=e.target.closest('.btn,.chip,.op,.prod,.sops button,.presets button,.step button,.pick button,.rtabs button,.icb,.hsi,nav.tabs a:not(.scan)');if(rp&&!rp.disabled){const r=rp.getBoundingClientRect(),d=Math.max(r.width,r.height)*2.2,i=document.createElement('i');i.className='rip';i.style.cssText=`width:${d}px;height:${d}px;left:${(e.clientX||r.left+r.width/2)-r.left-d/2}px;top:${(e.clientY||r.top+r.height/2)-r.top-d/2}px`;rp.append(i);i.addEventListener('animationend',()=>i.remove());setTimeout(()=>i.remove(),900)}},{capture:true,passive:true});
 document.addEventListener('click',e=>{const t=e.target.closest('.btn,.chip,.op,nav.tabs a,.prod,.hsi,.pick button,.sops button,.presets button,.step button,.sw2,.rm,.del,.xb,label.btn');if(!t||t.id==='sndBtn')return;sound(t.matches('.chip,.sops button,.presets button,.step button,.op')?'soft':'tap')},{capture:true,passive:true});
 
@@ -1729,7 +1738,7 @@ function route(){const h=location.hash.slice(1);view=['home','scan','stock','mov
 addEventListener('hashchange',route);refresh();initDetector();route();
 
 /* ===== app update notice ===== */
-const APP_V='2026.12.10-11';
+const APP_V='2026.12.10-12';
 let updTag=null,updNew='',updChecked=false;
 const newer=v=>!!v&&String(v).localeCompare(APP_V,'en',{numeric:true})>0;
 let updTries=0;
@@ -1766,13 +1775,14 @@ async function loadAll(){
  const get=async t=>{let out=[],from=0;for(;;){const {data,error}=await sb.from('inv_'+t).select('*').range(from,from+999);if(error)throw error;out=out.concat(data);if(data.length<1000)break;from+=1000}return out};
  const [p,b,m]=await Promise.all([get('products'),get('branches'),get('moves')]);
  S.products=Object.fromEntries(p.map(r=>[r.id,r]));S.branches=Object.fromEntries(b.map(r=>[r.id,r]));S.moves=m.sort((a,b)=>b.at-a.at);
- S.ready={products:true,branches:true,moves:true};S.cacheOnly=false;lastSync=Date.now();noteWm('products',p);noteWm('branches',b);noteWm('moves',m);lastPoll=Date.now();refresh();
+ loadSettings();S.ready={products:true,branches:true,moves:true};S.cacheOnly=false;lastSync=Date.now();noteWm('products',p);noteWm('branches',b);noteWm('moves',m);lastPoll=Date.now();refresh();
 }
 let chan=null,rfT=0;const softRefresh=()=>{clearTimeout(rfT);rfT=setTimeout(refresh,60)};
 function subscribe(){
  if(chan)sb.removeChannel(chan);
  chan=sb.channel('inv-live');
  for(const col of ['products','branches','moves'])chan.on('postgres_changes',{event:'*',schema:'public',table:'inv_'+col},p=>{if(p.eventType==='DELETE')dropRow(col,p.old?.id);else{applyRow(col,p.new);noteWm(col,[p.new])}lastSync=Date.now();if(!pending)setSync('on','متزامن · الآن');softRefresh()});
+ chan.on('postgres_changes',{event:'*',schema:'public',table:'inv_settings'},p=>{if(p.new?.key==='ui')applySettings(p.new.value)});
  chan.subscribe(st=>{if(st==='SUBSCRIBED'){const was=rtOk;rtOk=true;lastSync=Date.now();if(!pending)setSync('on','متزامن · الآن');if(!was)catchUp()}else if(st==='CHANNEL_ERROR'||st==='TIMED_OUT'||st==='CLOSED'){rtOk=false;setSync('off','انقطع الاتصال — يعيد المحاولة')}});
 }
 /* sync safety net: catches anything realtime missed (sleep, weak signal) */
@@ -1792,6 +1802,7 @@ async function catchUp(){
    if(fresh.length){const ids=new Set(fresh.map(x=>x.id));S.moves=S.moves.filter(m=>!ids.has(m.id)).concat(fresh).sort((x,y)=>y.at-x.at)}
    noteWm(c,a.data);const local=c==='moves'?S.moves.length:Object.keys(S[c]).length;if(typeof n.count==='number'&&n.count!==local)full=true});
   if(full&&!pending)await loadAll();else if(ch)refresh();
+  if(!rtOk)loadSettings();
   lastSync=Date.now();if(!pending)setSync('on','متزامن · الآن');
  }catch(e){if(!rtOk)setSync('off','انقطع الاتصال — يعيد المحاولة')}
  finally{syncBusy=false}
