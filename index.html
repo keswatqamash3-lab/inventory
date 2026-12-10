@@ -847,12 +847,13 @@ function renderScan(){
  $('#cartList').innerHTML=cart.length?cart.map((l,i)=>{const p=S.products[l.pid],av=C.st[l.pid]||0,bad=op==='out'&&l.q>av;return`<div class="line" data-i="${i}">${sw(p)}<div><div class="nm" data-open="${esc(p.id)}">${esc(p.name)}</div><div class="av ${bad?'bad':''}">${bad?'يتجاوز المتوفر: ':'المتوفر: '}${fmt(av)} · <span dir="ltr">${esc(p.sku)}</span></div></div><div class="step"><button data-st="1" aria-label="زيادة">+</button><input inputmode="numeric" value="${l.q}" data-q aria-label="الكمية"><button data-st="-1" aria-label="إنقاص">−</button></div><button class="rm" data-rm aria-label="حذف">✕</button></div>`}).join(''):'<p class="empty">امسح أول منتج ليظهر هنا</p>';
  updCommit();
 }
+const btx=(a,b)=>`<span class="bt"><b>${esc(a)}</b>${b?`<small>${esc(b)}</small>`:''}</span>`;
 function updCommit(){
  const tot=cart.reduce((a,l)=>a+l.q,0),b=$('#commitBtn');
  const over=op==='out'&&cart.some(l=>l.q>(C.st[l.pid]||0)),needBr=op!=='in'&&!brSel;
  b.disabled=!tot||over||needBr||!S.ready.moves;
  b.className='btn '+(op==='in'?'sage':'pri');
- b.textContent=!tot?'امسح منتجاً للبدء':needBr?'اختر الفرع أولاً':over?'الكمية تتجاوز المتوفر':op==='out'?`تأكيد صرف ${fmt(tot)} قطعة إلى ${bName(brSel)}`:op==='in'?`تأكيد وارد ${fmt(tot)} قطعة`:`تأكيد مرتجع ${fmt(tot)} قطعة من ${bName(brSel)}`;
+ b.innerHTML=!tot?btx('امسح منتجاً للبدء'):needBr?btx('اختر الفرع أولاً'):over?btx('الكمية تتجاوز المتوفر'):op==='out'?btx(`تأكيد صرف ${fmt(tot)} قطعة`,`إلى ${bName(brSel)}`):op==='in'?btx(`تأكيد وارد ${fmt(tot)} قطعة`):btx(`تأكيد مرتجع ${fmt(tot)} قطعة`,`من ${bName(brSel)}`);
 }
 function addToCart(pid,q){const i=cart.findIndex(l=>l.pid===pid);if(i>=0){cart[i].q+=q;const [l]=cart.splice(i,1);cart.unshift(l)}else cart.unshift({pid,q});renderScan();$('.line[data-i="0"]')?.classList.add('flash')}
 /* Arabic-layout letters typed by hand in the code box → the Latin key on the same place (Mac and PC Arabic) */
@@ -930,7 +931,7 @@ function detailSheet(pid,opt={}){
   const dn=b.querySelector('#doNow'),tc=b.querySelector('#toCart');
   dn.disabled=bad||needBr||zero;tc.disabled=sop==='adj'||q<1;tc.hidden=sop==='adj';
   dn.className='btn '+(sop==='in'?'sage':'pri');
-  dn.textContent=needBr?'اختر الفرع':zero&&sop==='adj'?'الرصيد مطابق':sop==='out'?`صرف ${fmt(q)} إلى ${bName(sbr)}`:sop==='in'?`تسجيل وارد ${fmt(q)}`:sop==='ret'?`مرتجع ${fmt(q)} من ${bName(sbr)}`:'حفظ الجرد';
+  dn.innerHTML=needBr?btx('اختر الفرع'):zero&&sop==='adj'?btx('الرصيد مطابق'):sop==='out'?btx(`صرف ${fmt(q)}`,`إلى ${bName(sbr)}`):sop==='in'?btx(`تسجيل وارد ${fmt(q)}`):sop==='ret'?btx(`مرتجع ${fmt(q)}`,`من ${bName(sbr)}`):btx('حفظ الجرد');
  };
  if(sop==='adj')q=n;
  sheetBump=()=>{q+=1;upd();qi.animate?.([{transform:'scale(1.12)'},{transform:'scale(1)'}],{duration:220})};
@@ -1728,7 +1729,7 @@ function route(){const h=location.hash.slice(1);view=['home','scan','stock','mov
 addEventListener('hashchange',route);refresh();initDetector();route();
 
 /* ===== app update notice ===== */
-const APP_V='2026.12.10-10';
+const APP_V='2026.12.10-11';
 let updTag=null,updNew='',updChecked=false;
 const newer=v=>!!v&&String(v).localeCompare(APP_V,'en',{numeric:true})>0;
 let updTries=0;
@@ -1941,6 +1942,15 @@ dialog::backdrop{background:rgb(var(--shc)/.32);backdrop-filter:blur(3px);-webki
 .setrow .chips{flex-wrap:nowrap}
 @media(max-width:420px){.skins{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (prefers-reduced-motion:reduce){.rip{display:none}}
+.bt{display:grid;gap:1px;min-width:0;max-width:100%;text-align:center;line-height:1.25}
+.bt b,.bt small{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:inherit}
+.bt b{font-weight:700}.bt small{font-size:.78em;opacity:.92;font-weight:500}
+.bt small{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}
+@media(max-width:360px){.bigbtns .btn{font-size:14px;padding:0 10px;gap:6px}.bigbtns .btn svg{width:17px;height:17px}.manual .btn{padding:0 12px}}
+#doNow,#commitBtn{min-width:0;max-width:100%;padding-inline:14px}
+.sacts{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:10px}.sacts:has(#toCart[hidden]){grid-template-columns:minmax(0,1fr)}.sacts .btn{min-width:0;min-height:56px}
+.btn>span:not(.bt){min-width:0;overflow:hidden;text-overflow:ellipsis}
+
 @media print{.rip{display:none}}
 </style>
 </body>
