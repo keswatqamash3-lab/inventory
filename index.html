@@ -737,8 +737,8 @@ function settingsDlg(){
 }
 $('#setBtn').onclick=settingsDlg;applySkin(document.documentElement.dataset.skin||'rose');
 $('#sndBtn').onclick=()=>{sndOn=!sndOn;try{localStorage.setItem('inv-sound',sndOn?'1':'0')}catch{}drawSnd();if(sndOn)sound('ok')};
-document.addEventListener('pointerdown',e=>{const rp=e.target.closest('.btn,.chip,.op,.prod,.sops button,.presets button,.step button,.pick button,.rtabs button,.icb,.hsi,nav.tabs a:not(.scan)');if(rp&&!rp.disabled){const r=rp.getBoundingClientRect(),d=Math.max(r.width,r.height)*2.2,i=document.createElement('i');i.className='rip';i.style.cssText=`width:${d}px;height:${d}px;left:${e.clientX-r.left-d/2}px;top:${e.clientY-r.top-d/2}px`;rp.append(i);i.addEventListener('animationend',()=>i.remove());setTimeout(()=>i.remove(),900)}},{passive:true});
-document.addEventListener('pointerdown',e=>{const t=e.target.closest('.btn,.chip,.op,nav.tabs a,.prod,.hsi,.pick button,.sops button,.presets button,.step button,.sw2,.rm,.del,.xb,label.btn');if(!t||t.id==='sndBtn')return;sound(t.matches('.chip,.sops button,.presets button,.step button,.op')?'soft':'tap')},{passive:true});
+document.addEventListener('click',e=>{const rp=e.target.closest('.btn,.chip,.op,.prod,.sops button,.presets button,.step button,.pick button,.rtabs button,.icb,.hsi,nav.tabs a:not(.scan)');if(rp&&!rp.disabled){const r=rp.getBoundingClientRect(),d=Math.max(r.width,r.height)*2.2,i=document.createElement('i');i.className='rip';i.style.cssText=`width:${d}px;height:${d}px;left:${(e.clientX||r.left+r.width/2)-r.left-d/2}px;top:${(e.clientY||r.top+r.height/2)-r.top-d/2}px`;rp.append(i);i.addEventListener('animationend',()=>i.remove());setTimeout(()=>i.remove(),900)}},{capture:true,passive:true});
+document.addEventListener('click',e=>{const t=e.target.closest('.btn,.chip,.op,nav.tabs a,.prod,.hsi,.pick button,.sops button,.presets button,.step button,.sw2,.rm,.del,.xb,label.btn');if(!t||t.id==='sndBtn')return;sound(t.matches('.chip,.sops button,.presets button,.step button,.op')?'soft':'tap')},{capture:true,passive:true});
 
 /* ===== toast + dialog ===== */
 function toast(msg,k=''){const d=document.createElement('div');d.className=k;d.textContent=msg;$('#toast').append(d);setTimeout(()=>d.remove(),3000)}
@@ -1728,7 +1728,7 @@ function route(){const h=location.hash.slice(1);view=['home','scan','stock','mov
 addEventListener('hashchange',route);refresh();initDetector();route();
 
 /* ===== app update notice ===== */
-const APP_V='2026.12.10-9';
+const APP_V='2026.12.10-10';
 let updTag=null,updNew='',updChecked=false;
 const newer=v=>!!v&&String(v).localeCompare(APP_V,'en',{numeric:true})>0;
 let updTries=0;
