@@ -1,39 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
- <defs>
-  <linearGradient id="bg" x1="0" y1="0" x2="0.35" y2="1"><stop offset="0" stop-color="#7a6350"/><stop offset=".55" stop-color="#55443a"/><stop offset="1" stop-color="#3a2f28"/></linearGradient>
-  <radialGradient id="glow" cx=".3" cy=".18" r=".75"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
-  <linearGradient id="rug" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f7efe2"/><stop offset="1" stop-color="#e9dcc7"/></linearGradient>
-  <linearGradient id="arch" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c99f93"/><stop offset="1" stop-color="#a9786d"/></linearGradient>
-  <filter id="sh" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="22" stdDeviation="26" flood-color="#1e1611" flood-opacity=".45"/></filter>
- </defs>
- <rect width="1024" height="1024" fill="url(#bg)"/>
- <rect width="1024" height="1024" fill="url(#glow)"/>
- <g transform="translate(512 512) scale(1.16) translate(-512 -512)">
- <g filter="url(#sh)">
-  <!-- fringes -->
-  <g stroke="#eadfcd" stroke-width="12" stroke-linecap="round">
-   <path d="M352 196v-42M392 196v-42M432 196v-42M472 196v-42M512 196v-42M552 196v-42M592 196v-42M632 196v-42M672 196v-42"/>
-   <path d="M352 828v42M392 828v42M432 828v42M472 828v42M512 828v42M552 828v42M592 828v42M632 828v42M672 828v42"/>
-  </g>
-  <!-- rug body -->
-  <rect x="312" y="188" width="400" height="648" rx="34" fill="url(#rug)"/>
- </g>
- <!-- border band -->
- <rect x="340" y="216" width="344" height="592" rx="20" fill="none" stroke="#b38a6f" stroke-width="10"/>
- <rect x="362" y="238" width="300" height="548" rx="12" fill="none" stroke="#d2b9a0" stroke-width="5" stroke-dasharray="14 12"/>
- <!-- mihrab arch -->
- <path d="M392 760V470c0-92 52-162 120-200 68 38 120 108 120 200v290z" fill="url(#arch)"/>
- <path d="M424 760V484c0-70 38-124 88-154 50 30 88 84 88 154v276" fill="none" stroke="#f3e6d6" stroke-opacity=".55" stroke-width="8"/>
- <!-- lamp -->
- <path d="M512 352v34" stroke="#f3e6d6" stroke-width="6" stroke-linecap="round"/>
- <path d="M494 386h36l-6 26h-24z" fill="#f3e6d6"/>
- <!-- barcode tag -->
- <rect x="430" y="588" width="164" height="132" rx="16" fill="#fffaf2"/>
- <g fill="#3a2f28">
-  <rect x="452" y="608" width="9" height="74"/><rect x="467" y="608" width="4" height="74"/><rect x="477" y="608" width="12" height="74"/>
-  <rect x="495" y="608" width="4" height="74"/><rect x="505" y="608" width="8" height="74"/><rect x="519" y="608" width="4" height="74"/>
-  <rect x="529" y="608" width="12" height="74"/><rect x="547" y="608" width="5" height="74"/><rect x="558" y="608" width="9" height="74"/><rect x="573" y="608" width="4" height="74"/>
-  <rect x="452" y="692" width="125" height="8" rx="4" opacity=".35"/>
- </g>
- </g>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d9bba3"/><stop offset=".55" stop-color="#bf978a"/><stop offset="1" stop-color="#9f7269"/></linearGradient>
+<radialGradient id="h" cx=".28" cy=".18" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+<filter id="sh" x="-60%" y="-60%" width="220%" height="220%"><feDropShadow dx="0" dy="12.288" stdDeviation="18.432" flood-color="#5a3a33" flood-opacity=".35"/></filter></defs>
+<rect width="1024" height="1024" fill="url(#g)"/><rect width="1024" height="1024" fill="url(#h)"/>
+<g filter="url(#sh)" transform="translate(153.6 153.6) scale(14.933333333333332)"><g fill="#fff"><path fill-rule="evenodd" d="M10.5 41V22.2C10.5 13.4 16.4 7.4 24 4.2c7.6 3.2 13.5 9.2 13.5 18V41ZM15 41V23.4c0-5.9 3.5-10.4 9-13.3 5.5 2.9 9 7.4 9 13.3V41Z"/><path d="M24 14.6l1.9 2.6-1.9 2.6-1.9-2.6z"/><rect x="18.6" y="26.5" width="1.5" height="12" rx=".35"/><rect x="21.0" y="26.5" width="0.7" height="12" rx=".35"/><rect x="22.6" y="26.5" width="1.2" height="12" rx=".35"/><rect x="24.6" y="26.5" width="0.7" height="12" rx=".35"/><rect x="26.0" y="26.5" width="1.9" height="12" rx=".35"/><rect x="28.7" y="26.5" width="0.7" height="12" rx=".35"/><rect x="7" y="41" width="34" height="2.6" rx="1.3"/></g></g></svg>

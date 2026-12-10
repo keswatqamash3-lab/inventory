@@ -6,9 +6,9 @@
 <meta name="color-scheme" content="light">
 <title>إدارة المخزون</title>
 <script>try{document.documentElement.dataset.skin=localStorage.getItem("inv-skin")||"rose"}catch{}</script>
-<link rel="icon" type="image/png" sizes="64x64" href="icon.png?v=2">
-<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=2">
-<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=2">
+<link rel="icon" type="image/png" sizes="64x64" href="icon.png?v=3">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=3">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=3">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="إدارة المخزون"><meta name="theme-color" content="#f6f2eb">
 
@@ -54,7 +54,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--rose);box-shadow:0 0 
 .top .wrap{display:flex;align-items:center;gap:10px;min-height:74px;flex-wrap:nowrap;padding-block:8px}
 .brand{display:flex;align-items:center;gap:12px;margin-inline-end:auto}
 .logo{width:46px;height:46px;border-radius:15px;background:var(--grad);display:grid;place-items:center;box-shadow:0 8px 20px rgb(150 125 100/.35);flex:none}
-.logo svg{width:28px;height:28px}
+.logo svg{width:31px;height:31px}
 .brand h1{font-size:19px;font-weight:700}.brand p{margin:0;font-size:13px;color:var(--mut)}
 .pill{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:99px;background:var(--card);border:1px solid var(--line);font-size:13px;white-space:nowrap;box-shadow:var(--sh1)}
 .dot{width:9px;height:9px;border-radius:50%;background:#bbb}.dot.on{background:#7fb38a;animation:pulse 2.2s infinite}.dot.busy{background:#d7a85b}.dot.off{background:#d99088}
@@ -90,7 +90,7 @@ nav.tabs a.on{background:var(--roseS);color:var(--rose2)}
 <header class="top">
  <div class="wrap">
   <div class="brand">
-   <div class="logo"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M6 25V12.5C6 8 9.5 4.6 14 3c4.5 1.6 8 5 8 9.5V25" fill="none" stroke="#fff" stroke-width="1.8"/><path d="M10 25v-11c0-2.6 1.6-4.8 4-6 2.4 1.2 4 3.4 4 6v11" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="1.4"/><path d="M3.5 25h21" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg></div>
+   <div class="logo"><svg viewBox="0 0 48 48" aria-hidden="true"><g fill="#fff"><path fill-rule="evenodd" d="M10.5 41V22.2C10.5 13.4 16.4 7.4 24 4.2c7.6 3.2 13.5 9.2 13.5 18V41ZM15 41V23.4c0-5.9 3.5-10.4 9-13.3 5.5 2.9 9 7.4 9 13.3V41Z"/><path d="M24 14.6l1.9 2.6-1.9 2.6-1.9-2.6z"/><rect x="18.6" y="26.5" width="1.5" height="12" rx=".35"/><rect x="21.0" y="26.5" width="0.7" height="12" rx=".35"/><rect x="22.6" y="26.5" width="1.2" height="12" rx=".35"/><rect x="24.6" y="26.5" width="0.7" height="12" rx=".35"/><rect x="26.0" y="26.5" width="1.9" height="12" rx=".35"/><rect x="28.7" y="26.5" width="0.7" height="12" rx=".35"/><rect x="7" y="41" width="34" height="2.6" rx="1.3"/></g></svg></div>
    <div><h1>إدارة المخزون</h1><p>سجاد وجلابيب وجلالات الصلاة · صرف الفروع بالباركود</p></div>
   </div>
   <span class="pill" id="sync" title="حالة المزامنة"><span class="dot" id="syncDot"></span><span id="syncTxt" class="lbl">جارٍ الاتصال…</span></span>
@@ -644,7 +644,7 @@ dialog::backdrop{background:rgb(110 90 75/.28);backdrop-filter:blur(4px);-webkit
 .pv-foot{text-align:center;font-size:11px;color:#a89a8c;padding-top:6px}
 .auth{position:fixed;inset:0;z-index:200;display:grid;place-items:center;padding:20px;background:var(--bg);background-image:radial-gradient(900px 500px at 80% -10%,#f1e7e0,transparent 60%),radial-gradient(700px 400px at 0% 100%,#efe6d8,transparent 60%)}
 .authc{width:min(420px,100%);padding:30px 26px;display:grid;gap:10px;text-align:center;justify-items:center;box-shadow:var(--sh2)}.authc form{width:100%}.authc h1{font-size:26px}
-.alogo{width:72px;height:72px;border-radius:22px}.alogo svg{width:44px;height:44px}
+.alogo{width:76px;height:76px;border-radius:23px}.alogo svg{width:50px;height:50px}
 .authl{display:flex;justify-content:space-between;gap:10px;width:100%;flex-wrap:wrap}.lnk{background:none;border:0;color:var(--rose2);cursor:pointer;font-size:14px;min-height:40px;padding:0}
 .amsg{margin:0;font-size:14px;min-height:20px}.amsg.err{color:var(--bad)}.amsg.ok{color:var(--sage)}
 body.locked main,body.locked nav.tabs{visibility:hidden}
@@ -655,7 +655,7 @@ body.locked main,body.locked nav.tabs{visibility:hidden}
 .toast .ok::before{background:var(--sage)}.toast .err::before{background:var(--bad)}.toast .warn::before{background:var(--gold)}
 @keyframes tin{from{transform:translateY(-12px);opacity:0}}
 </style>
-<div class="auth" id="auth" hidden><div class="authc card"><div class="logo alogo"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M6 25V12.5C6 8 9.5 4.6 14 3c4.5 1.6 8 5 8 9.5V25" fill="none" stroke="#fff" stroke-width="1.8"/><path d="M10 25v-11c0-2.6 1.6-4.8 4-6 2.4 1.2 4 3.4 4 6v11" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="1.4"/><path d="M3.5 25h21" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg></div><h1>إدارة المخزون</h1><p class="mut" style="margin:0">سجاد وجلابيب وجلالات الصلاة</p><h2 id="atitle" style="font-size:18px;margin-top:8px">تسجيل الدخول</h2>
+<div class="auth" id="auth" hidden><div class="authc card"><div class="logo alogo"><svg viewBox="0 0 48 48" aria-hidden="true"><g fill="#fff"><path fill-rule="evenodd" d="M10.5 41V22.2C10.5 13.4 16.4 7.4 24 4.2c7.6 3.2 13.5 9.2 13.5 18V41ZM15 41V23.4c0-5.9 3.5-10.4 9-13.3 5.5 2.9 9 7.4 9 13.3V41Z"/><path d="M24 14.6l1.9 2.6-1.9 2.6-1.9-2.6z"/><rect x="18.6" y="26.5" width="1.5" height="12" rx=".35"/><rect x="21.0" y="26.5" width="0.7" height="12" rx=".35"/><rect x="22.6" y="26.5" width="1.2" height="12" rx=".35"/><rect x="24.6" y="26.5" width="0.7" height="12" rx=".35"/><rect x="26.0" y="26.5" width="1.9" height="12" rx=".35"/><rect x="28.7" y="26.5" width="0.7" height="12" rx=".35"/><rect x="7" y="41" width="34" height="2.6" rx="1.3"/></g></svg></div><h1>إدارة المخزون</h1><p class="mut" style="margin:0">سجاد وجلابيب وجلالات الصلاة</p><h2 id="atitle" style="font-size:18px;margin-top:8px">تسجيل الدخول</h2>
 <form id="af" novalidate style="display:grid;gap:12px;text-align:start"><label class="fld"><span>البريد الإلكتروني</span><input id="ae" name="email" type="email" required autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" dir="ltr" inputmode="email"></label><label class="fld"><span>كلمة المرور</span><input id="ap" name="password" type="password" required minlength="6" autocomplete="current-password" dir="ltr"></label><button class="btn pri" id="ago" style="min-height:54px;font-size:17px">تسجيل الدخول</button></form>
 <div class="authl"><button type="button" class="lnk" id="aswitch">ليس لديك حساب؟ إنشاء حساب جديد</button><button type="button" class="lnk" id="areset">نسيت كلمة المرور؟</button></div><p class="amsg" id="amsg"></p></div></div>
 <dialog id="dlg"><div class="dlg" id="dlgBody"></div></dialog>
@@ -1506,7 +1506,7 @@ async function fastReportPdf(){
  function miniHead(){T(R.title,R0,y+12*K,F(700,10),MUT);T(P.range,M,y+12*K,F(400,9),MUT,'left');x.fillStyle=LINE;x.fillRect(M,y+19*K,CW,K);y+=30*K}
  /* first page header */
  newPage();
- const lg=x.createLinearGradient(M,y,M+40*K,y+40*K);lg.addColorStop(0,'#d3c1aa');lg.addColorStop(1,'#8f7660');rr(M,y,40*K,40*K,11*K,lg);
+ const cs0=getComputedStyle(document.documentElement),lg=x.createLinearGradient(M,y,M+40*K,y+40*K);lg.addColorStop(0,cs0.getPropertyValue('--g1').trim()||'#cfb397');lg.addColorStop(.55,cs0.getPropertyValue('--g2').trim()||'#c29c8e');lg.addColorStop(1,cs0.getPropertyValue('--g3').trim()||'#b4887f');rr(M,y,40*K,40*K,11*K,lg);x.save();x.translate(M+6*K,y+6*K);x.scale(28*K/48,28*K/48);x.fillStyle='#fff';x.fill(new Path2D('M10.5 41V22.2C10.5 13.4 16.4 7.4 24 4.2c7.6 3.2 13.5 9.2 13.5 18V41ZM15 41V23.4c0-5.9 3.5-10.4 9-13.3 5.5 2.9 9 7.4 9 13.3V41Z'),'evenodd');x.fill(new Path2D('M24 14.6l1.9 2.6-1.9 2.6-1.9-2.6z'));for(const [bx,bw] of [[18.6,1.5],[21.0,0.7],[22.6,1.2],[24.6,0.7],[26.0,1.9],[28.7,0.7]])x.fillRect(bx,26.5,bw,12);x.fillRect(7,41,34,2.6);x.restore();
  T('مخزون السجاد والشراشف',M+50*K,y+17*K,F(700,11),INK,'left');T('أُعدّ في '+dtf.format(Date.now()),M+50*K,y+33*K,F(400,9),MUT,'left');
  T(R.title,R0,y+20*K,F(700,19),INK);T(P.range+(R.filt?' · '+R.filt:''),R0,y+38*K,F(400,10),MUT,'right',CW-200*K);
  y+=52*K;x.fillStyle=BRAND;x.fillRect(M,y,CW,2.5*K);y+=16*K;
@@ -1738,7 +1738,7 @@ function route(){const h=location.hash.slice(1);view=['home','scan','stock','mov
 addEventListener('hashchange',route);refresh();initDetector();route();
 
 /* ===== app update notice ===== */
-const APP_V='2026.12.10-12';
+const APP_V='2026.12.10-13';
 let updTag=null,updNew='',updChecked=false;
 const newer=v=>!!v&&String(v).localeCompare(APP_V,'en',{numeric:true})>0;
 let updTries=0;
