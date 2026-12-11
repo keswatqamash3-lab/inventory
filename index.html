@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <title>إدارة المخزون</title>
-<script>try{document.documentElement.dataset.skin=localStorage.getItem("inv-skin")||"rose"}catch{}</script>
+<script>try{var _k=localStorage.getItem("inv-skin");document.documentElement.dataset.skin=_k||"rose";if(!_k){document.documentElement.classList.add("skwait");setTimeout(function(){document.documentElement.classList.remove("skwait")},1500)}}catch{}</script><style>html.skwait body{opacity:0}body{transition:opacity .2s}</style>
 <link rel="icon" type="image/png" sizes="64x64" href="icons/rose-64.png" id="lnkIcon">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/rose-192.png" id="lnkIcon2">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/rose-180.png" id="lnkApple">
@@ -1748,7 +1748,7 @@ function route(){const h=location.hash.slice(1);view=['home','scan','stock','mov
 addEventListener('hashchange',route);refresh();initDetector();route();
 
 /* ===== app update notice ===== */
-const APP_V='2026.12.10-17';
+const APP_V='2026.12.11-18';
 let updTag=null,updNew='',updChecked=false;
 const newer=v=>!!v&&String(v).localeCompare(APP_V,'en',{numeric:true})>0;
 let updTries=0;
@@ -1764,9 +1764,12 @@ async function checkUpdate(force){
  }catch{if(force&&++updTries<20)setTimeout(()=>checkUpdate(true),6000)}
 }
 /* instant notice: when a new version is published, a signal reaches every open device through the live connection */
+/* the company's theme is public: every browser and device opens with it, even before sign-in */
+function sharedSkin(v){if(v&&SKINS.some(x=>x[0]===v)&&v!==document.documentElement.dataset.skin){applySkin(v);applySettings({})}}
 function watchVersion(){
  try{
-  sb.channel('inv-meta').on('postgres_changes',{event:'*',schema:'public',table:'inv_meta'},p=>{if(p.new?.key==='app_version'&&newer(p.new.value)){updTries=0;checkUpdate(true)}}).subscribe(()=>{});
+  sb.channel('inv-meta').on('postgres_changes',{event:'*',schema:'public',table:'inv_meta'},p=>{if(p.new?.key==='skin')sharedSkin(p.new.value);if(p.new?.key==='app_version'&&newer(p.new.value)){updTries=0;checkUpdate(true)}}).subscribe(()=>{});
+  Promise.resolve(sb.from('inv_meta').select('value').eq('key','skin').maybeSingle()).then(r=>sharedSkin(r?.data?.value)).catch(()=>{}).finally(()=>document.documentElement.classList.remove('skwait'));
   Promise.resolve(sb.from('inv_meta').select('value').eq('key','app_version').maybeSingle()).then(r=>{if(newer(r?.data?.value))checkUpdate(true)}).catch(()=>{});
  }catch{}
 }
