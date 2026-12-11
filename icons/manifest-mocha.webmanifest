@@ -3,8 +3,8 @@
  "short_name": "المخزون",
  "lang": "ar",
  "dir": "rtl",
- "start_url": "../",
- "scope": "../",
+ "start_url": "/inventory/",
+ "scope": "/inventory/",
  "display": "standalone",
  "background_color": "#f2ece6",
  "theme_color": "#f2ece6",
@@ -27,5 +27,5 @@
    "purpose": "maskable"
   }
  ],
- "id": "../"
+ "id": "/inventory/"
 }
