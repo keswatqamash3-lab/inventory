@@ -3,28 +3,29 @@
  "short_name": "المخزون",
  "lang": "ar",
  "dir": "rtl",
- "start_url": "./",
- "scope": "./",
+ "start_url": "../",
+ "scope": "../",
  "display": "standalone",
  "background_color": "#f1f4f6",
  "theme_color": "#f1f4f6",
  "icons": [
   {
-   "src": "icons/sky-192.png",
+   "src": "sky-192.png",
    "sizes": "192x192",
    "type": "image/png"
   },
   {
-   "src": "icons/sky-512.png",
+   "src": "sky-512.png",
    "sizes": "512x512",
    "type": "image/png",
    "purpose": "any"
   },
   {
-   "src": "icons/sky-maskable-512.png",
+   "src": "sky-maskable-512.png",
    "sizes": "512x512",
    "type": "image/png",
    "purpose": "maskable"
   }
- ]
+ ],
+ "id": "../"
 }
