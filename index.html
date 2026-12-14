@@ -562,7 +562,7 @@ dialog::backdrop{background:rgb(110 90 75/.28);backdrop-filter:blur(4px);-webkit
 .sacts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:10px;position:sticky;bottom:0;background:linear-gradient(transparent,var(--card) 30%);padding-top:14px}
 .sacts .btn{min-height:58px;font-size:16px}
 .pv{display:flex;justify-content:center;padding:14px;background:var(--bg);border:1px solid var(--line);border-radius:18px}
-.pv canvas{max-width:100%;max-height:170px;background:#fff;border-radius:6px;box-shadow:0 4px 14px rgb(80 60 40/.15)}
+.pv canvas[height='877']{max-height:300px}.pv canvas{max-width:100%;max-height:170px;background:#fff;border-radius:6px;box-shadow:0 4px 14px rgb(80 60 40/.15)}
 .pinfo{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:14px;padding:12px 14px;border-radius:14px;background:var(--roseS)}
 .ck{display:flex;align-items:center;gap:10px;font-size:14px;min-height:44px;cursor:pointer}.ck input{width:22px;min-height:22px;height:22px;accent-color:#a8917a}
 #printArea{display:none}
@@ -1201,7 +1201,7 @@ async function imgCanvas(file,max){
 }
 async function storeImage(file){
  if(!/^image\//.test(file.type||'image/'))throw new Error('type');
- const cv=await imgCanvas(file,1000),blob=await new Promise(r=>cv.toBlob(r,'image/jpeg',.86)),path=uid()+'.jpg';
+ const cv=await imgCanvas(file,2400),blob=await new Promise(r=>cv.toBlob(r,'image/jpeg',.88)),path=uid()+'.jpg';
  const {error}=await sb.storage.from('inv-images').upload(path,blob,{contentType:'image/jpeg',cacheControl:'31536000'});if(error)throw error;return{img:path,imgData:''};
 }
 const pClean=p=>{const{id,...r}=p;return r};
@@ -1596,7 +1596,7 @@ $('#rPrint').onclick=async e=>{
 };
 
 /* ===== barcode printing ===== */
-const SIZES={'50x25':{n:'ملصق 50×25 ملم · طابعة ملصقات',w:50,h:25},'40x30':{n:'ملصق 40×30 ملم',w:40,h:30},'60x40':{n:'ملصق 60×40 ملم',w:60,h:40},'100x50':{n:'ملصق 100×50 ملم',w:100,h:50},'a4':{n:'ورقة A4 · 24 ملصق (3×8)',w:70,h:37,a4:true,c:3,r:8},'a4b':{n:'ورقة A4 · 14 ملصق كبير (2×7)',w:105,h:42.4,a4:true,c:2,r:7}};
+const SIZES={'50x25':{n:'ملصق 50×25 ملم · طابعة ملصقات',w:50,h:25},'40x30':{n:'ملصق 40×30 ملم',w:40,h:30},'60x40':{n:'ملصق 60×40 ملم',w:60,h:40},'100x50':{n:'ملصق 100×50 ملم',w:100,h:50},'a4':{n:'ورقة A4 · 24 ملصق (3×8)',w:70,h:37,a4:true,c:3,r:8},'a4b':{n:'ورقة A4 · 14 ملصق كبير (2×7)',w:105,h:42.4,a4:true,c:2,r:7},'poster':{n:'لوحة A4 بالصورة · صفحة لكل صنف',w:210,h:297,poster:true}};
 let pset={size:'50x25',color:true};try{Object.assign(pset,JSON.parse(localStorage.getItem('inv-print')||'{}'))}catch{}
 if(!SIZES[pset.size])pset.size='50x25';pset.color=false;
 const PX=12,FONT='"IBM Plex Sans Arabic",Arial,sans-serif';
@@ -1666,6 +1666,51 @@ async function doPrint(items,size,showColor){
  catch(e){sound('err');toast(String(e?.message||'').startsWith('EBUSY')?'انقر داخل نافذة البرنامج ثم اضغط طباعة مرة أخرى':'تعذرت الطباعة المباشرة، استخدم «حفظ PDF»','err')}
  finally{setTimeout(()=>{pa.innerHTML='';$('#pageStyle').textContent=''},2000)}
 }
+/* ===== A4 shelf poster: name, full photo, big barcode — 300 dpi ===== */
+const posterImg=p=>new Promise(ok=>{const u=imgSrc(p);if(!u)return ok(null);const i=new Image();i.crossOrigin='anonymous';i.onload=()=>ok(i);i.onerror=()=>ok(null);i.src=u});
+function barsOf(code){const probe=document.createElement('canvas');JsBarcode(probe,code,{format:'CODE128',width:1,height:1,displayValue:false,margin:0});const d=probe.getContext('2d').getImageData(0,0,probe.width,1).data,m=[];for(let i=0;i<probe.width;i++)m.push(d[i*4]<128);return m}
+function rrect(x,X,Y,W,H,R){x.beginPath();x.moveTo(X+R,Y);x.arcTo(X+W,Y,X+W,Y+H,R);x.arcTo(X+W,Y+H,X,Y+H,R);x.arcTo(X,Y+H,X,Y,R);x.arcTo(X,Y,X+W,Y,R);x.closePath()}
+async function posterCanvas(p,scale=1){
+ try{await document.fonts?.load(`700 120px ${FONT}`)}catch{}
+ const W=Math.round(2480*scale),H=Math.round(3508*scale),k=W/2480,cv=document.createElement('canvas');cv.width=W;cv.height=H;
+ const x=cv.getContext('2d'),ink='#1d1a17',acc=tv('--g3')||'#6f5a4a',soft=tv('--bg2')||'#efe9e1';
+ x.fillStyle='#fff';x.fillRect(0,0,W,H);
+ const M=150*k;
+ // brand
+ const km=kiswaCanvas(acc);if(km){const h=120*k,w=km.width*h/km.height;x.drawImage(km,(W-w)/2,110*k,w,h)}
+ // name (shrinks to fit)
+ x.direction='rtl';x.textAlign='center';x.textBaseline='alphabetic';x.fillStyle=ink;
+ let fs=210*k;do{x.font=`700 ${fs}px ${FONT}`;fs-=6*k}while(x.measureText(p.name).width>W-2*M&&fs>90*k);
+ x.fillText(p.name,W/2,520*k);
+ x.fillStyle=acc;x.fillRect(W/2-110*k,612*k,220*k,10*k);
+ // photo
+ const PX=M,PY=660*k,PW=W-2*M,PH=1900*k,R=56*k;
+ x.save();rrect(x,PX,PY,PW,PH,R);x.clip();x.fillStyle=soft;x.fillRect(PX,PY,PW,PH);
+ const im=await posterImg(p);
+ if(im){const ar=im.naturalWidth/im.naturalHeight,box=PW/PH,fill=Math.abs(Math.log(ar/box))<.22,s=fill?Math.max(PW/im.naturalWidth,PH/im.naturalHeight):Math.min(PW/im.naturalWidth,PH/im.naturalHeight),w=im.naturalWidth*s,h=im.naturalHeight*s;if(!fill){x.fillStyle='#fff';x.fillRect(PX,PY,PW,PH)}x.imageSmoothingQuality='high';x.drawImage(im,PX+(PW-w)/2,PY+(PH-h)/2,w,h)}
+ else{x.fillStyle=fab(p);x.globalAlpha=.25;x.fillRect(PX,PY,PW,PH);x.globalAlpha=1;if(km){const h=200*k,w=km.width*h/km.height;x.drawImage(km,(W-w)/2,PY+(PH-h)/2,w,h)}}
+ x.restore();
+ x.strokeStyle='rgba(0,0,0,.08)';x.lineWidth=3*k;rrect(x,PX,PY,PW,PH,R);x.stroke();
+ // barcode (exact black modules, quiet zones kept)
+ const bars=barsOf(p.sku),BW=W-2*M-160*k,mw=BW/bars.length,BX=(W-BW)/2,BY=2680*k,BH=480*k;
+ x.fillStyle=ink;for(let i=0;i<bars.length;){if(bars[i]){let j=i;while(j<bars.length&&bars[j])j++;x.fillRect(BX+i*mw,BY,(j-i)*mw,BH);i=j}else i++}
+ x.direction='ltr';x.textAlign='center';x.font=`700 ${150*k}px "SF Mono",Menlo,Consolas,monospace`;x.fillStyle=ink;
+ x.fillText(p.sku.split('').join(String.fromCharCode(8202)),W/2,BY+BH+180*k);
+ return cv;
+}
+async function posterPdf(ps){
+ const {jsPDF}=await loadJsPDF(),doc=new jsPDF({unit:'mm',format:'a4',orientation:'portrait',compress:true});
+ for(let i=0;i<ps.length;i++){const c=await posterCanvas(ps[i]);if(i)doc.addPage('a4','portrait');doc.addImage(c.toDataURL('image/jpeg',.93),'JPEG',0,0,210,297,'P'+i,'FAST')}
+ return doc.output('blob');
+}
+async function printPosters(ps){
+ const urls=[];for(const p of ps)urls.push((await posterCanvas(p)).toDataURL('image/jpeg',.93));
+ document.getElementById('lblFrame')?.remove();
+ const f=document.createElement('iframe');f.id='lblFrame';f.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0;opacity:0;pointer-events:none';
+ f.srcdoc=`<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{size:A4 portrait;margin:0}html,body{margin:0;padding:0}.p{width:210mm;height:296.5mm;overflow:hidden;break-after:page;page-break-after:always;display:flex;align-items:center;justify-content:center}.p:last-child{break-after:auto;page-break-after:auto}img{width:100%;height:100%;object-fit:contain}</style></head><body>${urls.map(u=>`<div class="p"><img src="${u}" alt=""></div>`).join('')}</body></html>`;
+ await new Promise(ok=>{f.onload=ok;document.body.append(f);setTimeout(ok,5000)});
+ const w=f.contentWindow;await Promise.all([...w.document.images].slice(0,2).map(i=>i.decode().catch(()=>{})));w.focus();w.print();setTimeout(()=>f.remove(),60000);
+}
 function printDlg(pre){
  if(typeof JsBarcode!=='function'){sound('err');toast('مكتبة الباركود لم تُحمّل، تحقق من الإنترنت','err');return}
  const ps=prodList();if(!ps.length){toast('أضف صنفاً أولاً','warn');return}
@@ -1685,11 +1730,11 @@ function printDlg(pre){
  const items=()=>(sel==='all'?ps:[S.products[sel]]).filter(Boolean).map(p=>({p,n:qty}));
  const upd=()=>{
   if(document.activeElement!==pQ)pQ.value=qty;
-  const tot=items().reduce((a,x)=>a+x.n,0),z=SIZES[pset.size],pages=z.a4?Math.ceil(tot/(z.c*z.r)):tot,too=tot>3000;
+  const z=SIZES[pset.size],tot=z.poster?items().length:items().reduce((a,x)=>a+x.n,0),pages=z.a4?Math.ceil(tot/(z.c*z.r)):tot,too=tot>3000;b.querySelector('.qbox').hidden=!!z.poster;
   b.querySelector('#pQL').textContent=sel==='all'?'عدد الملصقات لكل صنف':'عدد الملصقات';
-  b.querySelector('#pI').innerHTML=too?'<b style="color:var(--bad)">الحد الأقصى 3000 ملصق في المرة الواحدة</b>':`<span>الإجمالي: <b>${fmt(tot)}</b> ملصق</span><span>${z.a4?fmt(pages)+' ورقة A4':'ملصق في كل صفحة'}</span>`;
+  b.querySelector('#pI').innerHTML=too?'<b style="color:var(--bad)">الحد الأقصى 3000 ملصق في المرة الواحدة</b>':(z.poster?`<span>الإجمالي: <b>${fmt(tot)}</b> لوحة</span><span>صفحة A4 لكل صنف · دقة طباعة 300</span>`:`<span>الإجمالي: <b>${fmt(tot)}</b> ملصق</span><span>${z.a4?fmt(pages)+' ورقة A4':'ملصق في كل صفحة'}</span>`);
   b.querySelectorAll('#pPdf,#pGo').forEach(x=>x.disabled=!tot||too);
-  const p=S.products[sel==='all'?ps[0].id:sel];if(p){const c=labelCanvas(p,pset.size,pset.color),v=b.querySelector('#pV');v.width=c.width;v.height=c.height;v.getContext('2d').drawImage(c,0,0)}
+  const p=S.products[sel==='all'?ps[0].id:sel];if(p){const v=b.querySelector('#pV'),draw=c=>{v.width=c.width;v.height=c.height;v.getContext('2d').drawImage(c,0,0)};if(z.poster){const tk=(upd.tk=(upd.tk||0)+1);posterCanvas(p,.25).then(c=>{if(upd.tk===tk)draw(c)})}else draw(labelCanvas(p,pset.size,pset.color))}
   try{localStorage.setItem('inv-print',JSON.stringify(pset))}catch{}
  };
  b.onclick=e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset;
@@ -1697,9 +1742,9 @@ function printDlg(pre){
  pQ.addEventListener('input',()=>{qty=Math.max(0,Math.round(+pQ.value)||0);upd()});pQ.addEventListener('focus',()=>pQ.select());
  pP.onchange=()=>{sel=pP.value;upd()};pS.onchange=()=>{pset.size=pS.value;upd()};
  b.querySelector('#pPdf').onclick=async e=>{const bt=e.currentTarget,txt=bt.textContent;bt.disabled=true;bt.textContent='جارٍ التجهيز…';
-  try{const its=items(),blob=await buildPdf(its,pset.size,pset.color),nm=sel==='all'?'كل-الأصناف':S.products[sel].sku;await save(`باركود-${nm}-${its.reduce((a,x)=>a+x.n,0)}.pdf`,blob,'application/pdf')}
+  try{const its=items(),nm=sel==='all'?'كل-الأصناف':S.products[sel].sku;if(SIZES[pset.size].poster){const blob=await posterPdf(its.map(x=>x.p));await save(`لوحات-A4-${nm}.pdf`,blob,'application/pdf')}else{const blob=await buildPdf(its,pset.size,pset.color);await save(`باركود-${nm}-${its.reduce((a,x)=>a+x.n,0)}.pdf`,blob,'application/pdf')}}
   catch{sound('err');toast('تعذر تجهيز الملف، تحقق من الإنترنت','err')}finally{bt.disabled=false;bt.textContent=txt}};
- b.querySelector('#pGo')?.addEventListener('click',()=>doPrint(items(),pset.size,pset.color));
+ b.querySelector('#pGo')?.addEventListener('click',async e=>{if(SIZES[pset.size].poster){const bt=e.currentTarget,txt=bt.textContent;bt.disabled=true;bt.textContent='جارٍ التجهيز…';try{const its=items().map(x=>x.p);if(dlg.open)dlg.close();await printPosters(its)}catch{sound('err');toast('تعذرت الطباعة، استخدم «حفظ PDF»','err')}finally{bt.disabled=false;bt.textContent=txt}}else doPrint(items(),pset.size,pset.color)});
  upd();document.fonts?.ready.then(()=>{if(dlg.open&&b.querySelector('#pV'))upd()});
 }
 
@@ -1768,7 +1813,7 @@ function route(){const h=location.hash.slice(1);view=['home','scan','stock','mov
 addEventListener('hashchange',route);refresh();initDetector();route();
 
 /* ===== app update notice ===== */
-const APP_V='2026.12.15-22';
+const APP_V='2026.12.15-23';
 let updTag=null,updNew='',updChecked=false;
 const newer=v=>!!v&&String(v).localeCompare(APP_V,'en',{numeric:true})>0;
 let updTries=0;
