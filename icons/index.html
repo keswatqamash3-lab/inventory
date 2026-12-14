@@ -1006,6 +1006,7 @@ async function fileToCanvas(file){
  const w=img.width,h=img.height,s=Math.min(1,2400/Math.max(w,h)),cv=document.createElement('canvas');cv.width=Math.round(w*s);cv.height=Math.round(h*s);cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);return cv;
 }
 const lensTxt=t=>$('#lensTxt').textContent=t;
+const PHONE=matchMedia('(pointer:coarse)').matches&&!matchMedia('(pointer:fine)').matches;
 $('#snap').addEventListener('change',async e=>{
  const f=e.target.files?.[0];e.target.value='';if(!f)return;lensTxt('جارٍ قراءة الباركود…');
  try{const cv=await fileToCanvas(f);let code=await readAny(cv,cv.width,cv.height)||await detect(cv)||await detect(cv,true);if(!code){const r=rot(cv);code=await detect(r)||await detect(r,true)}
@@ -1055,11 +1056,15 @@ $('#quick').onclick=e=>{quick=!quick;e.currentTarget.setAttribute('aria-pressed'
    Characters are read from the physical key (e.code), so it works with the Arabic keyboard layout too,
    on every page and even while the cursor is in a text box. */
 const KEYCH=c=>/^Key[A-Z]$/.test(c)?c.slice(3):/^(Digit|Numpad)[0-9]$/.test(c)?c.slice(-1):({Minus:'-',NumpadSubtract:'-',Period:'.',NumpadDecimal:'.',Slash:'/',NumpadDivide:'/',Space:' ',Equal:'=',NumpadAdd:'+'})[c]||'';
-let kb='',kt=0,kSlow=false,kTarget=null,kBefore=null;
-function scanFinish(e){
- const code=kb.trim();kb='';
- if(code.length<3||kSlow)return false;
- e.preventDefault();e.stopImmediatePropagation();
+let kb='',kt=0,kT0=0,kMax=0,kTarget=null,kBefore=null,kIdle=0;
+const knownCode=c=>{const u=c.toUpperCase();return Object.values(S.products||{}).some(p=>String(p.sku||'').toUpperCase()===u||String(p.barcode||'').toUpperCase()===u)};
+function scanFinish(e,noEnter){
+ clearTimeout(kIdle);
+ const code=kb.trim(),n=kb.length,avg=n>1?(kt-kT0)/(n-1):999;kb='';
+ // a reader types every character in well under 70 ms on average; a person can't keep that up
+ if(code.length<3||avg>70||kMax>250)return false;
+ if(noEnter&&!knownCode(code))return false;
+ if(e){e.preventDefault();e.stopImmediatePropagation()}
  if(kTarget&&kBefore!==null&&'value' in kTarget){kTarget.value=kBefore;kTarget.dispatchEvent(new Event('input',{bubbles:true}));kTarget.blur?.()}
  closeHS?.();
  if(cdlg.open)return true;
@@ -1067,12 +1072,13 @@ function scanFinish(e){
 }
 document.addEventListener('keydown',e=>{
  if(e.metaKey||e.ctrlKey||e.altKey||e.key==='Shift'||e.key==='CapsLock')return;
- const now=Date.now(),gap=now-kt;kt=now;
- if(e.key==='Enter'||e.key==='Tab'){if(kb&&gap<120)scanFinish(e);else kb='';return}
+ const now=Date.now(),gap=now-kt;
+ if(e.key==='Enter'||e.key==='Tab'||e.code==='Enter'||e.code==='NumpadEnter'){if(kb&&gap<300)scanFinish(e);else kb='';return}
  const ch=KEYCH(e.code);if(!ch){kb='';return}
- if(!kb||gap>120){kb='';kSlow=false;kTarget=e.target;kBefore='value' in (e.target||{})?e.target.value:null}
- else if(gap>45)kSlow=true;
- kb+=ch;
+ if(!kb||gap>300){kb='';kT0=now;kMax=0;kTarget=e.target;kBefore='value' in (e.target||{})?e.target.value:null}
+ else kMax=Math.max(kMax,gap);
+ kt=now;kb+=ch;
+ clearTimeout(kIdle);kIdle=setTimeout(()=>{if(kb.length>=4)scanFinish(null,true);else kb=''},350);
 },true);
 $('#manual').addEventListener('submit',e=>{e.preventDefault();if(onCode($('#codeIn').value))$('#codeIn').value=''});
 
@@ -1757,12 +1763,12 @@ document.addEventListener('pointerdown',e=>{if(!e.target.closest('#hs'))closeHS(
 let view='home';
 function route(){const h=location.hash.slice(1);view=['home','scan','stock','moves','branches','reports'].includes(h)?h:'home';
  $$('main section').forEach(s=>s.classList.toggle('on',s.id==='v-'+view));$$('nav.tabs a').forEach(a=>a.classList.toggle('on',a.dataset.v===view));
- if(view==='scan'){if(!camDenied)startLive(true)}else if(stream)stopLive();
+ if(view==='scan'){if(!camDenied&&PHONE)startLive(true);else if(!stream)lensTxt(PHONE?'اضغط هنا لتصوير الباركود':'القارئ جاهز · امسح المنتج بالقارئ، أو اضغط هنا لفتح الكاميرا')}else if(stream)stopLive();
  if(view==='moves')renderMoves();if(view==='reports'){renderReports();preloadPdf()}window.scrollTo(0,0)}
 addEventListener('hashchange',route);refresh();initDetector();route();
 
 /* ===== app update notice ===== */
-const APP_V='2026.12.15-21';
+const APP_V='2026.12.15-22';
 let updTag=null,updNew='',updChecked=false;
 const newer=v=>!!v&&String(v).localeCompare(APP_V,'en',{numeric:true})>0;
 let updTries=0;
