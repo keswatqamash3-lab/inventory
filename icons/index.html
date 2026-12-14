@@ -1637,7 +1637,7 @@ async function doPrint(items,size,showColor){
  if(printing)return;printing=true;setTimeout(()=>printing=false,2500);
  try{await document.fonts?.load(`700 40px ${FONT}`)}catch{}
  const z=SIZES[size],pa=$('#printArea');
- $('#pageStyle').textContent=z.a4?'@page{size:A4 portrait;margin:0}':`@page{size:${z.w}mm ${z.h}mm;margin:0}`;
+ $('#pageStyle').textContent=z.a4?'@page{size:A4 portrait;margin:0}':`@page{size:${z.w}mm ${z.h}mm;margin:0}@media print{html,body{margin:0!important;padding:0!important;width:${z.w}mm!important;min-width:0!important}#printArea .lp{width:${z.w}mm!important;height:${(z.h-0.4).toFixed(1)}mm!important;margin:0!important}}`;
  const urls=items.map(({p,n})=>[labelCanvas(p,size,showColor).toDataURL('image/png'),n]);
  if(z.a4){const per=z.c*z.r,all=urls.flatMap(([u,n])=>Array(n).fill(u));let h='';for(let i=0;i<all.length;i+=per)h+=`<div class="a4p"><div class="a4g" style="grid-template-columns:repeat(${z.c},minmax(0,1fr));grid-template-rows:repeat(${z.r},minmax(0,1fr))">${all.slice(i,i+per).map(u=>`<div><img src="${u}" alt=""></div>`).join('')}</div></div>`;pa.innerHTML=h}
  else pa.innerHTML=urls.map(([u,n])=>Array(n).fill(`<div class="lp"><img src="${u}" alt=""></div>`).join('')).join('');
@@ -1748,7 +1748,7 @@ function route(){const h=location.hash.slice(1);view=['home','scan','stock','mov
 addEventListener('hashchange',route);refresh();initDetector();route();
 
 /* ===== app update notice ===== */
-const APP_V='2026.12.11-18';
+const APP_V='2026.12.15-19';
 let updTag=null,updNew='',updChecked=false;
 const newer=v=>!!v&&String(v).localeCompare(APP_V,'en',{numeric:true})>0;
 let updTries=0;
