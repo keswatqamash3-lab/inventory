@@ -1632,6 +1632,19 @@ async function buildPdf(items,size,showColor){
    else{if(i>0)doc.addPage([z.w,z.h],ori);doc.addImage(url,'PNG',0,0,z.w,z.h,alias,'FAST')}}}
  return doc.output('blob');
 }
+/* labels print from their own frame: no app title bar or window insets can shift them on the page */
+async function printFrame(urls,z){
+ document.getElementById('lblFrame')?.remove();
+ const f=document.createElement('iframe');f.id='lblFrame';f.setAttribute('aria-hidden','true');
+ f.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0;opacity:0;pointer-events:none';
+ const H=(z.h-0.4).toFixed(1),pages=urls.map(([u,n])=>Array(n).fill(`<div class="p"><img src="${u}" alt=""></div>`).join('')).join('');
+ f.srcdoc=`<!DOCTYPE html><html><head><meta charset="utf-8"><style>@page{size:${z.w}mm ${z.h}mm;margin:0}*{box-sizing:border-box}html,body{margin:0;padding:0;background:#fff}.p{position:relative;width:${z.w}mm;height:${H}mm;overflow:hidden;break-after:page;page-break-after:always}.p:last-child{break-after:auto;page-break-after:auto}img{position:absolute;top:0;left:0;width:${z.w}mm;height:${H}mm;object-fit:contain}</style></head><body>${pages}</body></html>`;
+ await new Promise((ok,no)=>{f.onload=ok;f.onerror=no;document.body.append(f);setTimeout(ok,4000)});
+ const w=f.contentWindow;if(!w)throw new Error('no frame');
+ await Promise.all([...w.document.images].slice(0,3).map(i=>i.decode().catch(()=>{})));
+ w.focus();w.print();
+ setTimeout(()=>f.remove(),60000);
+}
 let printing=false;
 async function doPrint(items,size,showColor){
  if(printing)return;printing=true;setTimeout(()=>printing=false,2500);
@@ -1642,6 +1655,7 @@ async function doPrint(items,size,showColor){
  if(z.a4){const per=z.c*z.r,all=urls.flatMap(([u,n])=>Array(n).fill(u));let h='';for(let i=0;i<all.length;i+=per)h+=`<div class="a4p"><div class="a4g" style="grid-template-columns:repeat(${z.c},minmax(0,1fr));grid-template-rows:repeat(${z.r},minmax(0,1fr))">${all.slice(i,i+per).map(u=>`<div><img src="${u}" alt=""></div>`).join('')}</div></div>`;pa.innerHTML=h}
  else pa.innerHTML=urls.map(([u,n])=>Array(n).fill(`<div class="lp"><img src="${u}" alt=""></div>`).join('')).join('');
  if(dlg.open)dlg.close();
+ if(!z.a4){try{await printFrame(urls,z);return}catch(e){console.warn('frame print',e)}}
  try{await Promise.all([...pa.querySelectorAll('img')].slice(0,3).map(i=>i.decode().catch(()=>{})));window.print()}
  catch(e){sound('err');toast(String(e?.message||'').startsWith('EBUSY')?'انقر داخل نافذة البرنامج ثم اضغط طباعة مرة أخرى':'تعذرت الطباعة المباشرة، استخدم «حفظ PDF»','err')}
  finally{setTimeout(()=>{pa.innerHTML='';$('#pageStyle').textContent=''},2000)}
@@ -1748,7 +1762,7 @@ function route(){const h=location.hash.slice(1);view=['home','scan','stock','mov
 addEventListener('hashchange',route);refresh();initDetector();route();
 
 /* ===== app update notice ===== */
-const APP_V='2026.12.15-20';
+const APP_V='2026.12.15-21';
 let updTag=null,updNew='',updChecked=false;
 const newer=v=>!!v&&String(v).localeCompare(APP_V,'en',{numeric:true})>0;
 let updTries=0;
