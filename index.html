@@ -697,10 +697,11 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const nf=new Intl.NumberFormat('en-US'),fmt=n=>nf.format(n||0);
 const dtf=new Intl.DateTimeFormat('ar-SA-u-nu-latn-ca-gregory',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
 const dayf=new Intl.DateTimeFormat('ar-SA-u-nu-latn-ca-gregory',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
-const COL={br:{n:'عنابي',c:'linear-gradient(135deg,#8c3a46,#6a2632)'},ol:{n:'زيتي',c:'linear-gradient(135deg,#7f8852,#5e6638)'},bg:{n:'بيج',c:'linear-gradient(135deg,#e2cfb2,#c8b08d)'},mx:{n:'متعدد الألوان',c:'linear-gradient(135deg,#8c3a46,#c8b08d 50%,#6f7745)'},ot:{n:'آخر',c:'linear-gradient(135deg,#b3a39d,#8e7c76)'}};
-const CATS={rug:'سجاد',prayer:'شراشف صلاة',shawl:'شال كشميري',fabric:'أقمشة',sheet:'جلابيب الصلاة',jilal:'جلال الصلاة',other:'أخرى'};
+const COL={br:{n:'عنابي',c:'linear-gradient(135deg,#8c3a46,#6a2632)'},ol:{n:'زيتي',c:'linear-gradient(135deg,#7f8852,#5e6638)'},bg:{n:'بيج',c:'linear-gradient(135deg,#e2cfb2,#c8b08d)'},nv:{n:'كحلي',c:'linear-gradient(135deg,#2f3d5c,#1d2640)'},gr:{n:'أخضر',c:'linear-gradient(135deg,#4f7a52,#365a3a)'},bn:{n:'بني',c:'linear-gradient(135deg,#7a5640,#55392a)'},gy:{n:'رمادي',c:'linear-gradient(135deg,#a3a3a3,#767676)'},bk:{n:'أسود',c:'linear-gradient(135deg,#3a3a3a,#161616)'},wh:{n:'أبيض',c:'linear-gradient(135deg,#ffffff,#e9e6e0)'},pw:{n:'بودرة',c:'linear-gradient(135deg,#ecc9c4,#d6a8a2)'}};
+const COLX={n:'—',c:'linear-gradient(135deg,#b3a39d,#8e7c76)'},colOf=k=>COL[k]||COLX;
+const CATS={rug:'سجاد',prayer:'شراشف صلاة',shawl:'شال كشميري',fabric:'أقمشة'};
 /* automatic barcode: category + colour + next free number, e.g. PS-BR-01 */
-const CATCODE={rug:'RG',prayer:'PS',shawl:'SW',fabric:'FB',sheet:'SH',jilal:'JL',other:'OT'},COLCODE={br:'BR',ol:'OL',bg:'BG',mx:'MX'};
+const CATCODE={rug:'RG',prayer:'PS',shawl:'SW',fabric:'FB'},COLCODE={br:'BR',ol:'OL',bg:'BG',nv:'NV',gr:'GR',bn:'BN',gy:'GY',bk:'BK',wh:'WH',pw:'PW'};
 function autoSku(cat,color){const base=[CATCODE[cat]||'IT',COLCODE[color]].filter(Boolean).join('-'),used=new Set(Object.values(S.products).map(x=>String(x.sku||'').toUpperCase()));for(let i=1;i<1000;i++){const c=`${base}-${String(i).padStart(2,'0')}`;if(!used.has(c))return c}return base+'-'+uid().slice(-4).toUpperCase()}
 const TYPES={out:'صرف لفرع',in:'وارد',ret:'مرتجع',adj:'تسوية جرد',sale:'بيع',bin:'وارد خارجي',badj:'تسوية جرد'};
 /* where we are looking: '' = main warehouse, or a branch id (branch inventory) */
@@ -712,7 +713,7 @@ const cuts=t=>LOC?(t==='sale'||t==='ret'):t==='out';
 const vMoves=()=>LOC?S.moves.filter(m=>m.b===LOC):S.moves.filter(m=>WH.has(m.t));
 const whMoves=()=>S.moves.filter(m=>WH.has(m.t));
 const bDelta=m=>m.t==='out'?m.q:m.t==='ret'||m.t==='sale'?-m.q:m.t==='bin'||m.t==='badj'?m.q:0;
-const LOCAL_DEFAULTS={products:{p01:{name:'سجاد الورود',cat:'rug',color:'mx',sku:'RG-WRD',min:20,ord:1},p02:{name:'سجاد المحراب',cat:'rug',color:'mx',sku:'RG-MHR',min:20,ord:2},p03:{name:'سجاد الثريا (بيج)',cat:'rug',color:'bg',sku:'RG-THR-BG',min:20,ord:3},p04:{name:'سجاد الثريا (زيتي)',cat:'rug',color:'ol',sku:'RG-THR-OL',min:20,ord:4},p05:{name:'سجاد الثريا (عنابي)',cat:'rug',color:'br',sku:'RG-THR-BR',min:20,ord:5},p06:{name:'جلباب الصلاة مفصل (عنابي)',cat:'sheet',color:'br',sku:'SH-MF-BR',min:15,ord:6},p07:{name:'جلباب الصلاة مفصل (زيتي)',cat:'sheet',color:'ol',sku:'SH-MF-OL',min:15,ord:7},p08:{name:'جلباب الصلاة مفصل (بيج)',cat:'sheet',color:'bg',sku:'SH-MF-BG',min:15,ord:8},p09:{name:'جلال الصلاة مربع (عنابي)',cat:'jilal',color:'br',sku:'JL-MR-BR',min:15,ord:9},p10:{name:'جلال الصلاة مربع (بيج)',cat:'jilal',color:'bg',sku:'JL-MR-BG',min:15,ord:10},p11:{name:'جلال الصلاة مربع (زيتي)',cat:'jilal',color:'ol',sku:'JL-MR-OL',min:15,ord:11}},
+const LOCAL_DEFAULTS={products:{p01:{name:'سجاد الورود',cat:'rug',color:'bg',sku:'RG-WRD',min:20,ord:1},p02:{name:'سجاد المحراب',cat:'rug',color:'bg',sku:'RG-MHR',min:20,ord:2},p03:{name:'سجاد الثريا (بيج)',cat:'rug',color:'bg',sku:'RG-THR-BG',min:20,ord:3},p04:{name:'سجاد الثريا (زيتي)',cat:'rug',color:'ol',sku:'RG-THR-OL',min:20,ord:4},p05:{name:'سجاد الثريا (عنابي)',cat:'rug',color:'br',sku:'RG-THR-BR',min:20,ord:5},p06:{name:'جلباب الصلاة مفصل (عنابي)',cat:'prayer',color:'br',sku:'SH-MF-BR',min:15,ord:6},p07:{name:'جلباب الصلاة مفصل (زيتي)',cat:'prayer',color:'ol',sku:'SH-MF-OL',min:15,ord:7},p08:{name:'جلباب الصلاة مفصل (بيج)',cat:'prayer',color:'bg',sku:'SH-MF-BG',min:15,ord:8},p09:{name:'جلال الصلاة مربع (عنابي)',cat:'prayer',color:'br',sku:'JL-MR-BR',min:15,ord:9},p10:{name:'جلال الصلاة مربع (بيج)',cat:'prayer',color:'bg',sku:'JL-MR-BG',min:15,ord:10},p11:{name:'جلال الصلاة مربع (زيتي)',cat:'prayer',color:'ol',sku:'JL-MR-OL',min:15,ord:11}},
  branches:{b1:{name:'فرع النسيم – سوق حجاب',ord:1},b2:{name:'فرع النرجس',ord:2},b3:{name:'فرع السلام 1',ord:3},b4:{name:'فرع السلام 2',ord:4},b5:{name:'فرع القصيم',ord:5}}};
 
 const S={products:{},branches:{},moves:[],ready:{products:false,branches:false,moves:false},cacheOnly:true};
@@ -721,7 +722,7 @@ const names={};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const prodList=()=>Object.values(S.products).filter(p=>LOC?(!p.branch||p.branch===LOC):!p.branch).sort((a,b)=>(a.ord??99)-(b.ord??99)||a.name.localeCompare(b.name,'ar'));
 const brList=()=>Object.values(S.branches).sort((a,b)=>(a.ord??99)-(b.ord??99));
-const fab=p=>(COL[p?.color]||COL.ot).c;
+const fab=p=>colOf(p?.color).c;
 const imgSrc=p=>{if(p?.img&&/^[\w-]+\.(jpg|png|webp)$/.test(p.img))return imgUrl(p.img);if(typeof p?.imgData==='string'&&/^data:image\/(jpeg|png|webp);base64,/.test(p.imgData))return p.imgData;return''};
 const pimg=(p,cls='')=>{const u=imgSrc(p);return u?`<img class="${cls}" alt="" loading="lazy" src="${esc(u)}" style="background:${fab(p)}" onerror="this.removeAttribute('src')">`:''};
 const sw=p=>imgSrc(p)?pimg(p,'sw ph'):`<span class="sw" style="background:${fab(p)}"></span>`;
@@ -971,7 +972,7 @@ function detailSheet(pid,opt={}){
  const canImg=!RO&&(!isBranchUser()||p.branch===ME.branch),canEd=canImg;
  const b=openDlg(null,`<div class="sb${imgSrc(p)?' has':''}" style="background:${fab(p)}">${pimg(p)}${canEd?'<button class="btn ed" data-edit>تعديل الصنف</button>':''}<button class="xb" data-x aria-label="إغلاق">✕</button>${canImg?`<label class="btn addph" for="sbIn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>${imgSrc(p)?'تغيير الصورة':'إضافة صورة'}</label><input type="file" id="sbIn" accept="image/*" hidden>`:''}</div>
  <div class="sbody">
-  <div class="sid"><h2>${esc(p.name)}</h2><div class="meta"><span>${esc(CATS[p.cat]||'')}</span><span>اللون: ${esc((COL[p.color]||COL.ot).n)}</span><span dir="ltr">${esc(p.sku)}</span><span class="${cls}" style="background:var(--bg)">${lab}</span>${inCart?`<span style="background:var(--roseS);color:var(--rose2)">في السند: ${fmt(inCart)}</span>`:''}</div></div>
+  <div class="sid"><h2>${esc(p.name)}</h2><div class="meta"><span>${esc(CATS[p.cat]||'')}</span><span>اللون: ${esc(colOf(p.color).n)}</span><span dir="ltr">${esc(p.sku)}</span><span class="${cls}" style="background:var(--bg)">${lab}</span>${inCart?`<span style="background:var(--roseS);color:var(--rose2)">في السند: ${fmt(inCart)}</span>`:''}</div></div>
   <div class="stats"><div class="stat"><b class="${cls}">${fmt(n)}</b><span>الرصيد الحالي</span></div><div class="stat"><b>${fmt(p.min)}</b><span>الحد الأدنى</span></div><div class="stat"><b>${fmt(outM)}</b><span>${LOC?'بيع هذا الشهر':'صُرف هذا الشهر'}</span></div><div class="stat"><b>${fmt(inM)}</b><span>${LOC?'استلام هذا الشهر':'ورد هذا الشهر'}</span></div></div>
   <div class="sops" role="group" aria-label="العملية"><button data-sop="out">${LOC?'بيع':'صرف'}</button><button data-sop="in">وارد</button><button data-sop="ret">مرتجع</button><button data-sop="adj">جرد</button></div>
   <div id="sBr"><p class="sm mut" style="margin:0 0 8px">إلى أي فرع؟</p><div class="chips">${brList().map(x=>`<button class="chip" data-sbr="${esc(x.id)}">${esc(x.name)}</button>`).join('')}</div></div>
@@ -1181,7 +1182,7 @@ function voucherText(g){
  L.push(`*${VT[g.t]}* — ${g.v}`);
  if(g.b)L.push(`${g.t==='ret'?'من':g.t==='out'?'إلى':'الفرع'}: *${bName(g.b)}*`);
  L.push(`التاريخ: ${dMed.format(g.at)} — ${tOnly.format(g.at)}`,'────────────');
- g.lines.forEach((l,i)=>{const p=S.products[l.pid];L.push(`${i+1}) ${pName(l.pid)}`,`    ${CATS[p?.cat]||''} · ${(COL[p?.color]||COL.ot).n} · ${p?.sku||''}`,`    الكمية: *${fmt(l.q)}*`)});
+ g.lines.forEach((l,i)=>{const p=S.products[l.pid];L.push(`${i+1}) ${pName(l.pid)}`,`    ${CATS[p?.cat]||''} · ${colOf(p?.color).n} · ${p?.sku||''}`,`    الكمية: *${fmt(l.q)}*`)});
  L.push('────────────',`الإجمالي: *${fmt(tot)} قطعة* (${fmt(g.lines.length)} صنف)`);
  if(g.note)L.push(`ملاحظة: ${g.note}`);
  L.push('','مخزون السجاد والشراشف');
@@ -1212,7 +1213,7 @@ function voucherHtml(g){
  ${g.t==='adj'||g.t==='badj'?'':`<div class="pv-flow"><div><span>من</span><b>${from}</b></div><div class="ar">←</div><div class="to"><span>إلى</span><b>${to}</b></div></div>`}
  <div class="pv-meta"><div><span>اليوم</span><b>${esc(dWeek.format(g.at))}</b></div><div><span>التاريخ</span><b>${esc(dMed.format(g.at))}</b></div><div><span>الوقت</span><b>${esc(tOnly.format(g.at))}</b></div><div><span>أعدّه</span><b>${esc(names[g.by]||'أمين المستودع')}</b></div></div>
  <div class="pv-sec">الأصناف (${fmt(g.lines.length)})</div>
- <div class="pv-items">${g.lines.map((l,i)=>{const p=S.products[l.pid];return`<div class="pv-it"><span class="n">${i+1}</span><span class="im">${sw(p)}</span><div><div class="nm">${esc(pName(l.pid))}</div><div class="ch"><span>${esc(CATS[p?.cat]||'')}</span><span>${esc((COL[p?.color]||COL.ot).n)}</span><span class="cd">${esc(p?.sku||'')}</span></div></div><div class="q"><b><bdi dir="ltr">${fmt(l.q)}</bdi></b><span>قطعة</span></div></div>`}).join('')}</div>
+ <div class="pv-items">${g.lines.map((l,i)=>{const p=S.products[l.pid];return`<div class="pv-it"><span class="n">${i+1}</span><span class="im">${sw(p)}</span><div><div class="nm">${esc(pName(l.pid))}</div><div class="ch"><span>${esc(CATS[p?.cat]||'')}</span><span>${esc(colOf(p?.color).n)}</span><span class="cd">${esc(p?.sku||'')}</span></div></div><div class="q"><b><bdi dir="ltr">${fmt(l.q)}</bdi></b><span>قطعة</span></div></div>`}).join('')}</div>
  <div class="pv-sum"><div><span>عدد الأصناف</span><b>${fmt(g.lines.length)}</b></div><div><span>رقم السند</span><b dir="ltr" style="font-size:15px">${esc(g.v)}</b></div><div class="tot"><span>إجمالي الكمية</span><b>${fmt(tot)} قطعة</b></div></div>
  ${g.note?`<div class="pv-n"><b>ملاحظة: </b>${esc(g.note)}</div>`:''}
  <div class="pv-sig">${sigs.map(s=>`<div><b>${s}</b><i></i><small>الاسم والتوقيع</small></div>`).join('')}</div>
@@ -1316,7 +1317,7 @@ async function save(filename,data,type){
 }
 const stamp=()=>{const d=new Date();return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
 $('#expMoves').onclick=()=>save(`حركات-المخزون-${stamp()}.csv`,csv([['التاريخ','النوع','المنتج','الكود','الكمية','الفرع','رقم السند','ملاحظة'],...filteredMoves().map(m=>[new Date(m.at).toLocaleString('en-GB'),TYPES[m.t],pName(m.pid),S.products[m.pid]?.sku||'',delta(m),bName(m.b),m.v||'',m.note||''])]),'text/csv');
-$('#expStock').onclick=()=>save(`رصيد-المخزون-${stamp()}.csv`,csv([['المنتج','الفئة','اللون','الكود','الرصيد','الحد الأدنى','الحالة'],...prodList().map(p=>[p.name,CATS[p.cat]||'',(COL[p.color]||COL.ot).n,p.sku,C.st[p.id]||0,p.min,status(p)[1]])]),'text/csv');
+$('#expStock').onclick=()=>save(`رصيد-المخزون-${stamp()}.csv`,csv([['المنتج','الفئة','اللون','الكود','الرصيد','الحد الأدنى','الحالة'],...prodList().map(p=>[p.name,CATS[p.cat]||'',colOf(p.color).n,p.sku,C.st[p.id]||0,p.min,status(p)[1]])]),'text/csv');
 $('#backupBtn').onclick=()=>save(`نسخة-احتياطية-المخزون-${stamp()}.json`,JSON.stringify({app:'carpet-inventory',ver:1,at:Date.now(),products:S.products,branches:S.branches,moves:S.moves},null,1),'application/json');
 $('#restore').addEventListener('change',async e=>{const f=e.target.files?.[0];e.target.value='';if(!f)return;
  try{const d=JSON.parse(await f.text());if(d.app!=='carpet-inventory')throw 0;
@@ -1961,7 +1962,7 @@ function route(){const h=location.hash.slice(1);view=['home','scan','stock','mov
 addEventListener('hashchange',route);refresh();initDetector();route();
 
 /* ===== app update notice ===== */
-const APP_V='2026.12.19-27';
+const APP_V='2026.12.19-28';
 let updTag=null,updNew='',updChecked=false;
 const newer=v=>!!v&&String(v).localeCompare(APP_V,'en',{numeric:true})>0;
 let updTries=0;
