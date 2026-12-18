@@ -150,12 +150,21 @@ main section{display:none;padding-block:22px}main section.on{display:block;anima
 body.inb nav.tabs a[data-v=reports],body.inb nav.tabs a[data-v=branches]{display:none}
 body.ro nav.tabs a[data-v=scan],body.ro .sops,body.ro #sBr,body.ro .qbox,body.ro #sNote,body.ro .sacts,body.ro #addProd,body.ro [data-opening],body.ro .addph,body.ro [data-delm]{display:none!important}
 body.inb #mb{display:none}
+body[data-view=home]:not(.bu) #locBar{display:none!important}
+.stores{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:0 0 16px}
+.store{all:unset;box-sizing:border-box;cursor:pointer;display:grid;gap:6px;padding:16px 18px;border-radius:20px;background:var(--card);border:1.5px solid var(--line);box-shadow:var(--sh1);transition:transform .15s,border-color .15s}
+.store:hover{transform:translateY(-2px)}.store.on{border-color:var(--acc);background:linear-gradient(160deg,var(--card),var(--accS))}
+.store .sn{display:flex;align-items:center;gap:8px;font-weight:700;font-size:16px}.store .sn i{width:10px;height:10px;border-radius:50%;background:var(--line)}.store.on .sn i{background:var(--grad)}
+.store .sv{font-size:28px;font-weight:800;line-height:1}.store .sv small{font-size:13px;font-weight:500;color:var(--mut)}.store .sm{color:var(--mut)}
+.store .go{font-size:13px;color:var(--acc);font-weight:600}
+.prof{display:grid;gap:8px;padding:14px;border-radius:14px;background:var(--bg);border:1px solid var(--line)}.prof .r{display:flex;justify-content:space-between;gap:10px;font-size:14px}.prof .r span{color:var(--mut)}
 @media(max-width:900px){.grid2,.hero{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:520px){.brow{grid-template-columns:minmax(0,1fr) 4em;gap:5px 10px}.brow .tr{grid-column:1/-1;order:3;height:9px}.minis{gap:8px}.mini{padding:12px 10px}}
 </style>
 <div id="locBar" class="locbar" hidden></div>
 <main>
 <section id="v-home" class="wrap">
+ <div id="stores" class="stores" hidden></div>
  <div class="hs" id="hs">
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
   <input id="hq" type="search" placeholder="ابحث عن منتج بالاسم أو الكود…" autocomplete="off" enterkeyhint="search" role="combobox" aria-expanded="false" aria-controls="hsr" aria-label="بحث عن منتج">
@@ -166,7 +175,7 @@ body.inb #mb{display:none}
   <div style="position:relative;z-index:1">
    <p class="mut sm" id="today" style="margin:0 0 6px"></p>
    <div class="big" id="kTotal">—</div>
-   <p style="margin:6px 0 0;font-weight:500">قطعة في المستودع الآن</p>
+   <p style="margin:6px 0 0;font-weight:500" id="kTotL">قطعة في المستودع الآن</p>
    <div class="cta"><a class="btn pri" href="#scan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7V4h3M18 4h3v3M21 17v3h-3M6 20H3v-3M7 8v8M10 8v8M14 8v8M17 8v8"/></svg>ابدأ المسح</a><a class="btn" href="#stock">عرض المخزون</a></div>
   </div>
   <div class="minis">
@@ -747,10 +756,19 @@ function applySettings(v){if(!v||typeof v!=='object')return;
  if(typeof v.vol==='number'&&v.vol>0&&v.vol<3){VOL=v.vol;try{localStorage.setItem('inv-vol',VOL)}catch{}}
  if(dlg.open&&$('#dlgBody .skins')){$$('#dlgBody .skin').forEach(x=>x.classList.toggle('on',x.dataset.skin===document.documentElement.dataset.skin));$$('#dlgBody [data-vol]').forEach(x=>x.classList.toggle('on',Math.abs(VOL-+x.dataset.vol)<.01));$('#sSnd')?.setAttribute('aria-pressed',sndOn)}}
 async function loadSettings(){try{const {data}=await sb.from('inv_settings').select('value').eq('key','ui').maybeSingle();if(data?.value)applySettings(data.value)}catch{}}
+function pwDlg(){
+ const b=openDlg('تغيير كلمة المرور',`<form id="pwf" style="display:grid;gap:12px"><p class="sm mut" style="margin:0">للحساب <b dir="ltr">${esc(me)}</b>. 8 خانات على الأقل.</p><label class="fld"><span>كلمة المرور الجديدة</span><input name="a" type="password" minlength="8" required autocomplete="new-password" dir="ltr"></label><label class="fld"><span>أعد كتابتها</span><input name="b" type="password" minlength="8" required autocomplete="new-password" dir="ltr"></label><div class="acts"><button class="btn pri">حفظ كلمة المرور</button></div></form>`);
+ b.querySelector('#pwf').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target),a=String(f.get('a')),c=String(f.get('b'));
+  if(a!==c){sound('err');toast('كلمتا المرور غير متطابقتين','err');return}
+  const bt=e.target.querySelector('button');bt.disabled=true;
+  try{const {error}=await sb.auth.updateUser({password:a});if(error)throw error;dlg.close();sound('ok');toast('تم تغيير كلمة المرور','ok')}catch(err){sound('err');toast('تعذر التغيير: '+(err.message||''),'err')}finally{bt.disabled=false}};
+}
 function settingsDlg(){
  const cur=document.documentElement.dataset.skin||'rose',cs=id=>{const d=document.documentElement,old=d.dataset.skin;d.dataset.skin=id;const g=k=>getComputedStyle(d).getPropertyValue(k).trim(),r={bg:g('--bg'),g1:g('--g1'),g2:g('--g2'),g3:g('--g3'),card:g('--card')};d.dataset.skin=old;return r};
  const vols=[[.5,'هادئ'],[1,'متوسط'],[1.6,'عالي']];
+ const role=isBranchUser()?'حساب '+bName(ME.branch):isAdmin?'مدير':'موظف';
  const b=openDlg('الإعدادات',`<div class="setg">
+  <div><h3>الملف الشخصي</h3><div class="prof"><div class="r"><span>البريد</span><b dir="ltr">${esc(me||'—')}</b></div><div class="r"><span>الصلاحية</span><b>${esc(role)}</b></div><button type="button" class="btn" id="sPw">تغيير كلمة المرور</button></div></div>
   <div><h3>ألوان البرنامج</h3><div class="skins">${SKINS.map(([id,n])=>{const c=cs(id);return`<button type="button" class="skin ${id===cur?'on':''}" data-skin="${id}"><div class="pv" style="background:${c.bg}"><b></b><i style="background:linear-gradient(135deg,${c.g1},${c.g2},${c.g3})"></i></div><span>${n}</span></button>`}).join('')}</div></div>
   <div><h3>الصوت</h3><div style="display:grid;gap:8px">
    <div class="setrow"><span>أصوات البرنامج</span><button class="sw2" id="sSnd" aria-pressed="${sndOn}" aria-label="الأصوات"></button></div>
@@ -761,6 +779,7 @@ function settingsDlg(){
   if(t.dataset.skin){applySkin(t.dataset.skin);b.querySelectorAll('.skin').forEach(x=>x.classList.toggle('on',x===t));sound('soft');pushSettings()}
   else if(t.dataset.vol){VOL=+t.dataset.vol;try{localStorage.setItem('inv-vol',VOL)}catch{}b.querySelectorAll('[data-vol]').forEach(x=>x.classList.toggle('on',x===t));if(sndOn)SND.tap();pushSettings()}
   else if(t.id==='sSnd'){sndOn=!sndOn;try{localStorage.setItem('inv-sound',sndOn?'1':'0')}catch{}t.setAttribute('aria-pressed',sndOn);drawSnd();if(sndOn)sound('ok');pushSettings()}
+  else if(t.id==='sPw'){pwDlg()}
   else if(t.id==='sTry'){if(!sndOn)return toast('الأصوات مقفلة','warn');SND.tap();setTimeout(()=>SND.tap(),180);setTimeout(()=>SND.scan(),420);setTimeout(()=>SND.ok(),900)}};
 }
 $('#setBtn').onclick=settingsDlg;applySkin(document.documentElement.dataset.skin||'rose');
@@ -832,12 +851,25 @@ function calc(){
 const status=p=>{const n=C.st[p.id]||0;return n<=0?['st-zero','نفد']:n<(p.min||0)?['st-low','منخفض']:['st-ok','متوفر']};
 
 /* ===== render ===== */
-function refresh(){calc();renderHome();renderStock();renderScan();renderMoves();renderBranches();if(view==='reports')renderReports()}
+function refresh(){calc();renderLocBar();renderHome();renderStock();renderScan();renderMoves();renderBranches();if(view==='reports')renderReports()}
+const stores=()=>brList().filter(b=>b.own);
+function storeTotals(id){const st=id?(C.bst[id]||{}):null,ps=Object.values(S.products).filter(p=>id?(!p.branch||p.branch===id):!p.branch);
+ if(!id){let t=0;for(const m of S.moves)if(WH.has(m.t))t+=m.t==='out'?-m.q:m.q;return{t,n:ps.length}}
+ return{t:ps.reduce((a,p)=>a+Math.max(0,st[p.id]||0),0),n:ps.length}}
+function renderStores(){
+ const box=$('#stores'),list=stores();
+ if(isBranchUser()||!list.length){box.hidden=true;box.innerHTML='';return}
+ box.hidden=false;
+ const card=(id,name)=>{const x=storeTotals(id),on=(LOC||'')===id;return`<button class="store ${on?'on':''}" data-store="${esc(id)}"><span class="sn"><i></i>${esc(name)}</span><span class="sv">${fmt(x.t)} <small>قطعة</small></span><span class="sm">${fmt(x.n)} صنف</span><span class="go">${on?'المعروض الآن':'فتح هذا المخزون ←'}</span></button>`};
+ box.innerHTML=card('','المخزون الرئيسي')+list.map(b=>card(b.id,'مخزون '+b.name)).join('');
+}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-store]');if(!t)return;const id=t.dataset.store;if((LOC||'')!==id){setLoc(id);sound('soft')}});
 function renderHome(){
+ renderStores();$('#kTotL').textContent=LOC?`قطعة في ${bName(LOC)} الآن`:'قطعة في المستودع الآن';
  $('#today').textContent=dayf.format(new Date());
  const ps=prodList(),loaded=S.ready.products;
  $('#kTotal').textContent=loaded?fmt(ps.reduce((a,p)=>a+Math.max(0,C.st[p.id]||0),0)):'—';
- $('#kOut').textContent=S.ready.moves?fmt(C.outT):'—';$('#kIn').textContent=S.ready.moves?fmt(C.inT):'—';
+ $('#kOut').textContent=S.ready.moves?fmt(C.outT):'—';$('#kOut').nextElementSibling.textContent=LOC?'بيع اليوم':'صُرف اليوم';$('#kIn').nextElementSibling.textContent=LOC?'استلام اليوم':'ورد اليوم';$('#kIn').textContent=S.ready.moves?fmt(C.inT):'—';
  const low=ps.filter(p=>(C.st[p.id]||0)<(p.min||0));$('#kLow').textContent=loaded?fmt(low.length):'—';
  const sb=$('#setupBox');
  if(db&&!LOC&&!RO&&S.ready.products&&!S.cacheOnly&&!ps.length)sb.innerHTML=`<div class="card setup"><p><b>قاعدة البيانات فارغة.</b> أضف الأصناف الـ11 والفروع الخمسة بضغطة واحدة.</p><button class="btn pri" id="seedBtn">إعداد الأصناف والفروع</button></div>`;
@@ -1254,8 +1286,8 @@ function prodForm(id,pre={}){
 }
 function brDlg(id){
  const x=id?S.branches[id]:null;
- const b=openDlg(x?'تعديل الفرع':'فرع جديد',`<form id="bf" style="display:grid;gap:12px"><label class="fld"><span>اسم الفرع</span><input name="name" required maxlength="60" value="${esc(x?.name||'')}"></label><label class="fld"><span>رقم واتساب الفرع (لإرسال السندات)</span><input name="phone" inputmode="tel" dir="ltr" maxlength="20" placeholder="05xxxxxxxx" value="${esc(x?.phone||'')}"></label><div class="acts">${x?'<button type="button" class="btn dg" id="bdel">حذف</button>':''}<button class="btn pri">حفظ</button></div></form>`);
- b.querySelector('#bf').onsubmit=async e=>{e.preventDefault();const fd=new FormData(e.target),name=String(fd.get('name')).trim(),phone=String(fd.get('phone')||'').replace(/[^\d+]/g,'');try{await put('branches',id||'b'+uid(),{name,phone,ord:x?.ord??brList().length+1});dlg.close();sound('ok');toast('تم الحفظ','ok')}catch{sound('err');toast('تعذر الحفظ','err')}};
+ const b=openDlg(x?'تعديل الفرع':'فرع جديد',`<form id="bf" style="display:grid;gap:12px"><label class="fld"><span>اسم الفرع</span><input name="name" required maxlength="60" value="${esc(x?.name||'')}"></label><label class="fld"><span>رقم واتساب الفرع (لإرسال السندات)</span><input name="phone" inputmode="tel" dir="ltr" maxlength="20" placeholder="05xxxxxxxx" value="${esc(x?.phone||'')}"></label><label class="setrow" style="cursor:pointer"><span>للفرع مخزن مستقل<small class="sm mut" style="display:block">يظهر في الرئيسية بجانب المخزون الرئيسي، وله أصنافه وحسابه</small></span><input type="checkbox" name="own" ${x?.own?'checked':''} style="width:22px;height:22px"></label><div class="acts">${x?'<button type="button" class="btn dg" id="bdel">حذف</button>':''}<button class="btn pri">حفظ</button></div></form>`);
+ b.querySelector('#bf').onsubmit=async e=>{e.preventDefault();const fd=new FormData(e.target),name=String(fd.get('name')).trim(),phone=String(fd.get('phone')||'').replace(/[^\d+]/g,'');try{await put('branches',id||'b'+uid(),{name,phone,own:fd.get('own')==='on',ord:x?.ord??brList().length+1});dlg.close();sound('ok');toast('تم الحفظ','ok')}catch{sound('err');toast('تعذر الحفظ','err')}};
  b.querySelector('#bdel')?.addEventListener('click',async()=>{if(S.moves.some(m=>m.b===id)){sound('err');toast('لا يمكن حذف فرع له حركات مسجلة','err');return}if(await confirmDlg('حذف الفرع',`حذف «${x.name}»؟`,'حذف')){await del('branches',id);dlg.close();sound('ok');toast('تم الحذف')}});
 }
 function openingDlg(){
@@ -1832,7 +1864,7 @@ let view='home';
 function setLoc(id,ro=false){
  LOC=id||'';RO=!!ro;
  Object.assign(TYPES,LOC?{out:'استلام من المستودع',ret:'مرتجع للمستودع'}:{out:'صرف لفرع',ret:'مرتجع'});
- document.body.classList.toggle('inb',!!LOC||isBranchUser());document.body.classList.toggle('ro',RO);
+ document.body.classList.toggle('inb',!!LOC||isBranchUser());document.body.classList.toggle('bu',isBranchUser());document.body.classList.toggle('ro',RO);
  const L=LOC?[['بيع','خروج للعميل'],['وارد','من مورد خارجي'],['مرتجع','للمستودع الرئيسي']]:[['صرف لفرع','خروج من المستودع'],['وارد','دخول للمستودع'],['مرتجع','من فرع للمستودع']];
  $$('.op').forEach((b,i)=>{if(L[i])b.innerHTML=`${L[i][0]}<small>${L[i][1]}</small>`});
  $('#mt').innerHTML='<option value="">كل الأنواع</option>'+(LOC?[['sale','بيع'],['out','استلام من المستودع'],['bin','وارد خارجي'],['ret','مرتجع للمستودع'],['badj','تسوية جرد']]:[['out','صرف لفرع'],['in','وارد'],['ret','مرتجع'],['adj','تسوية جرد']]).map(([v,t])=>`<option value="${v}">${t}</option>`).join('');
@@ -1843,7 +1875,9 @@ function setLoc(id,ro=false){
 function renderLocBar(){
  const bar=$('#locBar'),bn=b=>esc(bName(b));
  if(isBranchUser()){bar.hidden=false;bar.innerHTML=`<div class="seg" role="group" aria-label="المخزون المعروض"><button data-loc="mine" class="${RO?'':'on'}">مخزون ${bn(ME.branch)}</button><button data-loc="wh" class="${RO?'on':''}">المستودع الرئيسي · اطلاع</button></div>${RO?'<span class="sm mut">عرض فقط — لا يمكن التعديل على المستودع</span>':''}`;return}
- if(LOC){bar.hidden=false;bar.innerHTML=`<div class="lb">تعرض الآن مخزون <b>${bn(LOC)}</b></div><button class="btn" data-loc="home">رجوع للمستودع الرئيسي</button>`;return}
+ const list=stores();
+ if(list.length||LOC){bar.hidden=false;const ids=list.map(b=>b.id);if(LOC&&!ids.includes(LOC))ids.push(LOC);
+  bar.innerHTML=`<div class="seg" role="group" aria-label="المخزون المعروض"><button data-store="" class="${LOC?'':'on'}">المخزون الرئيسي</button>${ids.map(id=>`<button data-store="${esc(id)}" class="${LOC===id?'on':''}">مخزون ${bn(id)}</button>`).join('')}</div>`;return}
  bar.hidden=true;bar.innerHTML='';
 }
 document.addEventListener('click',e=>{const t=e.target.closest('[data-loc],[data-brinv]');if(!t)return;
@@ -1852,13 +1886,13 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-loc],[data
 });
 function route(){const h=location.hash.slice(1);view=['home','scan','stock','moves','branches','reports'].includes(h)?h:'home';
  if(document.body.classList.contains('inb')&&(view==='reports'||view==='branches')||RO&&view==='scan'){view='home';history.replaceState(null,'','#home')}
- $$('main section').forEach(s=>s.classList.toggle('on',s.id==='v-'+view));$$('nav.tabs a').forEach(a=>a.classList.toggle('on',a.dataset.v===view));
+ document.body.dataset.view=view;$$('main section').forEach(s=>s.classList.toggle('on',s.id==='v-'+view));$$('nav.tabs a').forEach(a=>a.classList.toggle('on',a.dataset.v===view));
  if(view==='scan'){if(!camDenied&&PHONE)startLive(true);else if(!stream)lensTxt(PHONE?'اضغط هنا لتصوير الباركود':'القارئ جاهز · امسح المنتج بالقارئ، أو اضغط هنا لفتح الكاميرا')}else if(stream)stopLive();
  if(view==='moves')renderMoves();if(view==='reports'){renderReports();preloadPdf()}window.scrollTo(0,0)}
 addEventListener('hashchange',route);refresh();initDetector();route();
 
 /* ===== app update notice ===== */
-const APP_V='2026.12.18-24';
+const APP_V='2026.12.18-25';
 let updTag=null,updNew='',updChecked=false;
 const newer=v=>!!v&&String(v).localeCompare(APP_V,'en',{numeric:true})>0;
 let updTries=0;
@@ -1890,7 +1924,7 @@ setTimeout(checkUpdate,4000);setInterval(checkUpdate,30000);addEventListener('fo
 /* ===== Supabase connection (standalone) ===== */
 const SB_URL='https://htejlbyowpawlhrnvbum.supabase.co',SB_KEY='sb_publishable_A3ZteD93lPwoklTDrfvgIg_BkQvtyV_';
 let sb=null,isAdmin=false,started=false;
-const COLS={products:['name','cat','color','sku','min','ord','img','branch'],branches:['name','phone','ord'],moves:['t','pid','q','b','note','v','by','at']};
+const COLS={products:['name','cat','color','sku','min','ord','img','branch'],branches:['name','phone','ord','own'],moves:['t','pid','q','b','note','v','by','at']};
 const toRow=(col,id,o)=>{const r={id};for(const k of COLS[col])if(o[k]!==undefined&&o[k]!==null)r[k]=o[k];if(col!=='moves')r.updated_at=new Date().toISOString();return r};
 function applyRow(col,row){if(!row?.id)return;if(col==='moves'){S.moves=S.moves.filter(m=>m.id!==row.id);S.moves.push(row);S.moves.sort((a,b)=>b.at-a.at)}else S[col][row.id]=row}
 function dropRow(col,id){if(col==='moves')S.moves=S.moves.filter(m=>m.id!==id);else delete S[col][id]}
