@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <title>إدارة المخزون</title>
-<script>var LANG="ar";try{LANG=localStorage.getItem("inv-lang")||"ar";if(LANG!=="en"&&LANG!=="bn")LANG="ar";if(LANG!=="ar"){var _h=document.documentElement;_h.lang=LANG;_h.dir="ltr";_h.classList.add("i18nwait");setTimeout(function(){_h.classList.remove("i18nwait")},2500);if(LANG==="bn"){var _f=document.createElement("link");_f.rel="stylesheet";_f.href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap";document.head.appendChild(_f)}}}catch(e){}</script><style>html.i18nwait body{opacity:0}html[lang=bn] body{font-family:"IBM Plex Sans Arabic","Noto Sans Bengali",system-ui,sans-serif}.waTo{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:12px;background:#e8f6ee;font-size:14.5px}.waTo b{font-weight:700}#waDirect[aria-disabled]{opacity:.6;pointer-events:none}
+<script>var LANG="ar";try{LANG=localStorage.getItem("inv-lang")||"ar";if(LANG!=="en"&&LANG!=="bn")LANG="ar";if(LANG!=="ar"){var _h=document.documentElement;_h.lang=LANG;_h.dir="ltr";_h.classList.add("i18nwait");setTimeout(function(){_h.classList.remove("i18nwait")},2500);if(LANG==="bn"){var _f=document.createElement("link");_f.rel="stylesheet";_f.href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap";document.head.appendChild(_f)}}}catch(e){}</script><style>html.i18nwait body{opacity:0}html[lang=bn] body{font-family:"IBM Plex Sans Arabic","Noto Sans Bengali",system-ui,sans-serif}.waTo{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:12px;background:#e8f6ee;font-size:14.5px}.waTo b{font-weight:700}#waDirect[aria-disabled]{opacity:.6;pointer-events:none}.wahint{margin:-4px 2px 2px;font-size:13px;color:var(--mut,#7a6f64);text-align:center}
 </style><script>try{var _k=localStorage.getItem("inv-skin");document.documentElement.dataset.skin=_k||"rose";if(!_k){document.documentElement.classList.add("skwait");setTimeout(function(){document.documentElement.classList.remove("skwait")},1500)}}catch{}</script><style>html.skwait body{opacity:0}body{transition:opacity .2s}</style>
 <link rel="icon" type="image/png" sizes="64x64" href="rose-64.png" id="lnkIcon">
 <link rel="icon" type="image/png" sizes="192x192" href="rose-192.png" id="lnkIcon2">
@@ -1291,8 +1291,9 @@ function shareVoucher(g,fresh=false){
   ${br?.phone?`<div class="waTo" id="waTo"><span>يُرسل إلى <b>${esc(bName(g.b))}</b> · <bdi dir="ltr">${esc(br.phone)}</bdi></span><button type="button" class="btn sm" id="waChg">تغيير الرقم</button></div>`:''}
   <div id="waBox" ${br?.phone?'hidden':''}><label class="fld"><span>رقم واتساب المستلم</span><input id="waNum" type="tel" inputmode="tel" dir="ltr" placeholder="05xxxxxxxx" value="${esc(pre)}" autocomplete="tel"></label>
   ${br?`<label class="ck"><input type="checkbox" id="waSave" ${br.phone?'':'checked'}> حفظ الرقم لـ ${esc(br.name)}</label>`:''}</div>
-  <a class="btn wa big" id="waDirect" target="_blank" rel="noopener" aria-disabled="true">${IC.wa}<span>جارٍ تجهيز السند…</span></a>
-  <button class="btn big" id="waPdf">${IC.wa}<span>مشاركة ملف PDF (اختيار المحادثة)</span></button>
+  <button class="btn wa big" id="waPdf">${IC.wa}<span>${br?`إرسال ملف PDF لـ ${esc(bName(g.b))}`:'إرسال ملف PDF عبر واتساب'}</span></button>
+  <p class="wahint" id="waHint">بيفتح لك واتساب: اختر محادثة ${br?`<b>${esc(bName(g.b))}</b>`:'المستلم'} ويرسل الملف نفسه.</p>
+  <a class="btn big" id="waDirect" target="_blank" rel="noopener" aria-disabled="true">${IC.wa}<span>جارٍ تجهيز السند…</span></a>
   <div class="step2" id="step2" hidden><p>تم تحميل ملف السند. الآن افتح المحادثة وأرفق الملف: <b>إرفاق ← مستند</b>.</p><a class="btn wa" id="waGo" target="_blank" rel="noopener" href="#">${IC.wa}فتح محادثة واتساب</a></div>
   <div class="shbtn"><button class="btn" data-vpdf><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>تحميل PDF فقط</button><button class="btn" data-vcp>نسخ نص السند</button><a class="btn full" id="waTxt" target="_blank" rel="noopener" href="#">إرسال التفاصيل كرسالة نصية فقط</a></div>
   <div class="acts"><button class="btn pri" data-x>${fresh?'متابعة':'إغلاق'}</button></div></div>`);
@@ -1300,12 +1301,13 @@ function shareVoucher(g,fresh=false){
  let blob=null,prep=null;const ready=()=>prep??=voucherPdf(g).then(x=>blob=x);ready().catch(()=>{prep=null});
  const short=`${VT[g.t]} رقم ${g.v}${g.b?` — ${bName(g.b)}`:''}\nالإجمالي: ${fmt(tot)} قطعة (${fmt(g.lines.length)} صنف)\nالملف مرفق.`;
  const dir=b.querySelector('#waDirect');let link='';
+ try{if(!navigator.canShare?.({files:[new File(['x'],'a.pdf',{type:'application/pdf'})]}))b.querySelector('#waHint').textContent='على الكمبيوتر: ينزل ملف السند، وتفتح محادثة المدير وترفق الملف فيها.'}catch{}
  const upd=()=>{const n=waNumber(num.value);go.href=`https://wa.me/${n}?text=${encodeURIComponent(short)}`;wt.href=`https://wa.me/${n}?text=${encodeURIComponent(txt)}`;
   const lab=dir.querySelector('span'),off=t=>{dir.setAttribute('aria-disabled','true');dir.removeAttribute('href');lab.textContent=t};
   if(!link)return off(link===null?'تعذر رفع السند، استخدم مشاركة الملف':'جارٍ تجهيز السند…');
   if(n.length<11)return off('اكتب رقم الواتساب أول');
   dir.removeAttribute('aria-disabled');dir.href=`https://wa.me/${n}?text=${encodeURIComponent(short.replace('الملف مرفق.','السند PDF:')+'\n'+link)}`;
-  lab.textContent=b.querySelector('#waTo')&&b.querySelector('#waBox').hidden?'إرسال السند لمدير الفرع':'إرسال السند عبر واتساب'};
+  lab.textContent='أو أرسل رابط السند برسالة مباشرة'};
  // نرفع ملف السند مرة وحدة ونحط رابطه في الرسالة: ضغطة وحدة وتنفتح محادثة الفرع جاهزة
  (async()=>{try{const x=blob||await ready(),path=`${String(g.v).replace(/[^\w-]/g,'')}-${uid()}.pdf`;
   const {error}=await sb.storage.from('inv-vouchers').upload(path,x,{contentType:'application/pdf',cacheControl:'31536000'});if(error)throw error;
@@ -2039,7 +2041,7 @@ function route(){const h=location.hash.slice(1);view=['home','scan','stock','mov
 addEventListener('hashchange',route);refresh();initDetector();route();
 
 /* ===== app update notice ===== */
-const APP_V='2026.12.23-33';
+const APP_V='2026.12.24-34';
 let updTag=null,updNew='',updChecked=false;
 const newer=v=>!!v&&String(v).localeCompare(APP_V,'en',{numeric:true})>0;
 let updTries=0;
